@@ -21,6 +21,7 @@ import { ProductDetailDrawer } from '../components/inventory/ProductDetailDrawer
 import { ProductExportModal } from '../components/inventory/ProductExportModal';
 import { ProductFormModal } from '../components/inventory/ProductFormModal';
 import { ProductImportModal } from '../components/inventory/ProductImportModal';
+import { AyksaSelect } from '../components/ui/AyksaSelect';
 import { ProductThumb } from '../components/ui/ProductThumb';
 import { StatusIndicator } from '../components/ui/StatusIndicator';
 import { useInventory } from '../context/InventoryContext';
@@ -94,6 +95,7 @@ export function InventoryPage() {
 
   // Tab C Marketplace state
   const [mpFilterId, setMpFilterId] = useState<string>('ALL');
+  const [mpProductFilter, setMpProductFilter] = useState<string>('ALL');
   const [pendingSelectMktName, setPendingSelectMktName] = useState<string | null>(null);
   const [mpModalOpen, setMpModalOpen] = useState(false);
   const [mpEditingId, setMpEditingId] = useState<string | undefined>(undefined);
@@ -325,6 +327,10 @@ export function InventoryPage() {
         return false;
       }
 
+      if (mpProductFilter !== 'ALL' && m.productId !== mpProductFilter) {
+        return false;
+      }
+
       if (q) {
         const prod = state.products.find((p) => p.id === m.productId);
         const hay =
@@ -337,6 +343,7 @@ export function InventoryPage() {
     state.marketplaceStocks,
     state.products,
     mpFilterId,
+    mpProductFilter,
     activeMarketplaceDef,
     marketplaceDefs,
     globalSearch,
@@ -389,14 +396,17 @@ export function InventoryPage() {
   const filteredAyksaPOs = useMemo(() => {
     const orders = state.ayksaPurchaseOrders || [];
     const q = globalSearch.trim().toLowerCase();
-    if (!q) return orders;
     return orders.filter((po) => {
+      if (mpProductFilter !== 'ALL' && po.productId !== mpProductFilter) {
+        return false;
+      }
+      if (!q) return true;
       const prod = state.products.find((p) => p.id === po.productId);
       const hay =
         `${po.poNumber} ${po.buyerName} ${po.buyerCode ?? ''} ${prod?.name ?? ''} ${prod?.sku ?? ''}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [state.ayksaPurchaseOrders, state.products, globalSearch]);
+  }, [state.ayksaPurchaseOrders, state.products, mpProductFilter, globalSearch]);
 
   const handleDownloadMarketplaceTemplate = () => {
     const wb = marketplaceSyncService.buildMarketplaceTemplateWorkbook();
@@ -693,8 +703,8 @@ export function InventoryPage() {
   return (
     <div className="space-y-5">
       {/* Screen Sub-Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="inline-flex items-center p-1 bg-white border border-[#DCE6E9] rounded-xl self-start">
+      <div className="lg:sticky lg:top-0 lg:z-20 lg:bg-[#F3F8FA]/95 lg:backdrop-blur-xs lg:-mx-7 lg:px-7 lg:-mt-7 lg:pt-5 lg:pb-3.5 lg:border-b lg:border-[#DCE6E9]/80 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
+        <div className="inline-flex items-center p-1 bg-white border border-[#DCE6E9] rounded-xl self-start shrink-0">
           {tabs.map((tab) => {
             const active = inventoryTab === tab.id;
             return (
@@ -702,7 +712,7 @@ export function InventoryPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setInventoryTab(tab.id)}
-                className={`px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+                className={`px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-[#064B55] text-white'
                     : 'text-[#71858A] hover:text-[#173E48]'
@@ -715,11 +725,11 @@ export function InventoryPage() {
         </div>
 
         {inventoryTab === 'products' && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setImportModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] whitespace-nowrap shrink-0"
             >
               <Upload className="h-3.5 w-3.5 text-[#0E6670]" />
               <span>Import Excel</span>
@@ -727,7 +737,7 @@ export function InventoryPage() {
             <button
               type="button"
               onClick={() => setExportModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] whitespace-nowrap shrink-0"
             >
               <Download className="h-3.5 w-3.5 text-[#0E6670]" />
               <span>
@@ -741,7 +751,7 @@ export function InventoryPage() {
                 setEditingProduct(null);
                 setProductModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0] whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Product</span>
@@ -750,11 +760,11 @@ export function InventoryPage() {
         )}
 
         {inventoryTab === 'warehouses' && (
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleExportWarehouseExcel}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] whitespace-nowrap shrink-0"
             >
               <Download className="h-3.5 w-3.5 text-[#0E6670]" />
               <span>Export Excel</span>
@@ -762,7 +772,7 @@ export function InventoryPage() {
             <button
               type="button"
               onClick={() => setWhModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0] whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Warehouse</span>
@@ -771,18 +781,18 @@ export function InventoryPage() {
         )}
 
         {inventoryTab === 'marketplace' && (
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={handleDownloadMarketplaceTemplate}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] whitespace-nowrap shrink-0"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-[#0E6670]" />
               <span>Template</span>
             </button>
-            <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] cursor-pointer whitespace-nowrap">
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] cursor-pointer whitespace-nowrap shrink-0">
               <Upload className="h-3.5 w-3.5 text-[#0E6670]" />
-              <span>Import Excel</span>
+              <span>Import</span>
               <input
                 type="file"
                 accept=".xlsx,.xls,.csv"
@@ -793,7 +803,7 @@ export function InventoryPage() {
             <button
               type="button"
               onClick={handleExportMarketplaceExcel}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] whitespace-nowrap shrink-0"
             >
               <Download className="h-3.5 w-3.5 text-[#0E6670]" />
               <span>Export</span>
@@ -801,7 +811,7 @@ export function InventoryPage() {
             <button
               type="button"
               onClick={() => openAllocateModal(activeMarketplaceDef)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670] whitespace-nowrap shrink-0"
             >
               <PackagePlus className="h-3.5 w-3.5" />
               <span>Allocate Stock</span>
@@ -809,7 +819,7 @@ export function InventoryPage() {
             <button
               type="button"
               onClick={() => openMarketplaceModal(undefined, activeMarketplaceDef)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0] whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Entry</span>
@@ -820,71 +830,76 @@ export function InventoryPage() {
 
       {/* TAB A: PRODUCT INVENTORY */}
       {inventoryTab === 'products' && (
-        <section className="bg-white border border-[#DCE6E9] rounded-xl overflow-hidden">
+        <section className="bg-white border border-[#DCE6E9] rounded-xl">
           {/* Filter Bar */}
           <div className="p-4 border-b border-[#DCE6E9] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="relative">
               <Search className="h-4 w-4 text-[#71858A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
-                type="search"
+                type="text"
                 value={globalSearch}
                 onChange={(e) => {
                   setGlobalSearch(e.target.value);
                   setPage(1);
                 }}
                 placeholder="Search name, variant, or SKU..."
-                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-[#F3F8FA] border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670] focus:bg-white"
+                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-[#F3F8FA] text-[#173E48] placeholder:text-[#71858A] border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670] focus:ring-2 focus:ring-[#83D4CE]/35 focus:bg-[#F3F8FA]"
               />
+              {globalSearch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGlobalSearch('');
+                    setPage(1);
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#71858A] hover:text-[#064B55]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
 
-            <select
+            <AyksaSelect
               value={categoryFilter}
-              onChange={(e) => {
-                setCategoryFilter(e.target.value);
+              onChange={(val) => {
+                setCategoryFilter(val);
                 setPage(1);
               }}
-              aria-label="Filter by category"
-              className="px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670]"
-            >
-              <option value="ALL">All Categories</option>
-              {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Filter by category"
+              options={[
+                { value: 'ALL', label: 'All Categories' },
+                ...categories.map((cat) => ({ value: cat, label: cat })),
+              ]}
+            />
 
-            <select
+            <AyksaSelect
               value={warehouseFilter}
-              onChange={(e) => {
-                setWarehouseFilter(e.target.value);
+              onChange={(val) => {
+                setWarehouseFilter(val);
                 setPage(1);
               }}
-              aria-label="Filter by warehouse"
-              className="px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670]"
-            >
-              <option value="ALL">All Warehouses</option>
-              {state.warehouses.map((wh) => (
-                <option key={wh.id} value={wh.id}>
-                  {wh.name}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Filter by warehouse"
+              options={[
+                { value: 'ALL', label: 'All Warehouses' },
+                ...state.warehouses.map((wh) => ({ value: wh.id, label: wh.name })),
+              ]}
+            />
 
-            <select
+            <AyksaSelect
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as StockHealthStatus | 'ALL');
+              onChange={(val) => {
+                setStatusFilter(val as StockHealthStatus | 'ALL');
                 setPage(1);
               }}
-              aria-label="Filter by stock status"
-              className="px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670]"
-            >
-              <option value="ALL">All Stock Statuses</option>
-              <option value="In Stock">In Stock</option>
-              <option value="Low Stock">Low Stock</option>
-              <option value="Out of Stock">Out of Stock</option>
-            </select>
+              ariaLabel="Filter by stock status"
+              options={[
+                { value: 'ALL', label: 'All Stock Statuses' },
+                { value: 'In Stock', label: 'In Stock' },
+                { value: 'Low Stock', label: 'Low Stock' },
+                { value: 'Out of Stock', label: 'Out of Stock' },
+              ]}
+            />
           </div>
 
           {selectedProductIds.length > 0 && (
@@ -934,9 +949,9 @@ export function InventoryPage() {
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="max-h-[520px] overflow-auto ayksa-scroll">
               <table className="w-full text-sm">
-                <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                   <tr>
                     <th className="pl-4 pr-2 py-3 w-8">
                       <input
@@ -1090,8 +1105,8 @@ export function InventoryPage() {
         <div className="space-y-5">
           {/* Quick Cross-Warehouse Lookup */}
           <section className="bg-white border border-[#DCE6E9] rounded-xl p-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <div>
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+              <div className="min-w-0">
                 <h2 className="text-sm font-semibold text-[#173E48]">
                   Find Stock Across Warehouses
                 </h2>
@@ -1099,25 +1114,27 @@ export function InventoryPage() {
                   Instant lookup of physical, reserved, available, and in-transit balances across every hub
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
+              <div className="flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center gap-2 shrink-0">
+                <AyksaSelect
                   value={lookupProduct?.id ?? ''}
-                  onChange={(e) => setLookupProductId(e.target.value)}
-                  aria-label="Lookup product across warehouses"
-                  className="px-3 py-1.5 text-xs sm:text-sm border border-[#DCE6E9] rounded-lg bg-white min-w-[240px]"
-                >
-                  {state.products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.sku} — {p.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setLookupProductId(val)}
+                  ariaLabel="Lookup product across warehouses"
+                  className="w-full sm:w-[270px] xl:w-[310px]"
+                  menuAlign="right"
+                  options={state.products.map((p) => ({
+                    value: p.id,
+                    label: `${p.sku} — ${p.name}`,
+                  }))}
+                />
                 <button
                   type="button"
                   onClick={() =>
-                    navigateTo('stock-operations', { operationsTab: 'transfers' })
+                    navigateTo('stock-operations', {
+                      operationsTab: 'transfers',
+                      transferProductId: lookupProduct?.id,
+                    })
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670] whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670] whitespace-nowrap shrink-0"
                 >
                   <ArrowLeftRight className="h-3.5 w-3.5" />
                   <span>Transfer Stock</span>
@@ -1163,41 +1180,51 @@ export function InventoryPage() {
             )}
           </section>
 
-          <section className="bg-white border border-[#DCE6E9] rounded-xl overflow-hidden">
+          <section className="bg-white border border-[#DCE6E9] rounded-xl">
             <div className="p-4 border-b border-[#DCE6E9] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3 flex-1">
                 <div className="relative flex-1 min-w-[200px] max-w-xs">
                   <Search className="h-4 w-4 text-[#71858A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
-                    type="search"
+                    type="text"
                     value={whSearch}
                     onChange={(e) => setWhSearch(e.target.value)}
                     placeholder="Search products in warehouses..."
-                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-[#F3F8FA] border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670] focus:bg-white"
+                    className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-[#F3F8FA] text-[#173E48] placeholder:text-[#71858A] border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670] focus:ring-2 focus:ring-[#83D4CE]/35 focus:bg-[#F3F8FA]"
                   />
+                  {whSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setWhSearch('')}
+                      aria-label="Clear warehouse search"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#71858A] hover:text-[#064B55]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
-                <select
+                <AyksaSelect
                   value={whSelectFilter}
-                  onChange={(e) => setWhSelectFilter(e.target.value)}
-                  aria-label="Filter warehouse column"
-                  className="px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670]"
-                >
-                  <option value="ALL">All Warehouses ({state.warehouses.length})</option>
-                  {state.warehouses.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name} ({w.code})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setWhSelectFilter(val)}
+                  ariaLabel="Filter warehouse column"
+                  className="min-w-[210px]"
+                  options={[
+                    { value: 'ALL', label: `All Warehouses (${state.warehouses.length})` },
+                    ...state.warehouses.map((w) => ({
+                      value: w.id,
+                      label: `${w.name} (${w.code})`,
+                    })),
+                  ]}
+                />
               </div>
               <p className="text-xs text-[#71858A]">
                 Physical units per warehouse · In-transit tracked separately
               </p>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="max-h-[520px] overflow-auto ayksa-scroll">
               <table className="w-full text-sm">
-                <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                   <tr>
                     <th className="text-left px-4 py-3 font-semibold">Product</th>
                     {visibleWarehouses.map((wh) => (
@@ -1274,63 +1301,98 @@ export function InventoryPage() {
       {/* TAB C: MARKETPLACE STOCK */}
       {inventoryTab === 'marketplace' && (
         <div className="space-y-4">
-          <section className="bg-white border border-[#DCE6E9] rounded-xl overflow-hidden">
-            <div className="p-4 border-b border-[#DCE6E9] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setMpFilterId('ALL')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
-                    mpFilterId === 'ALL'
-                      ? 'bg-[#064B55] text-white border-[#064B55]'
-                      : 'bg-white text-[#71858A] border-[#DCE6E9] hover:text-[#173E48]'
-                  }`}
-                >
-                  All Marketplaces
-                </button>
-                {marketplaceDefs.map((mkt) => (
+          <section className="bg-white border border-[#DCE6E9] rounded-xl">
+            <div className="p-4 border-b border-[#DCE6E9] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
-                    key={mkt.id}
                     type="button"
-                    onClick={() => setMpFilterId(mkt.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
-                      mpFilterId === mkt.id
+                    onClick={() => setMpFilterId('ALL')}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                      mpFilterId === 'ALL'
                         ? 'bg-[#064B55] text-white border-[#064B55]'
                         : 'bg-white text-[#71858A] border-[#DCE6E9] hover:text-[#173E48]'
                     }`}
                   >
-                    {mkt.channelType === 'Tunez Shop' && (
-                      <ShoppingBag className="h-3.5 w-3.5" />
-                    )}
-                    {mkt.channelType === 'Ayksa Purchase Orders' && (
-                      <ClipboardList className="h-3.5 w-3.5" />
-                    )}
-                    <span>{mkt.name}</span>
+                    All Marketplaces
                   </button>
-                ))}
-                {hasUnmappedOtherEntries && (
+                  {marketplaceDefs.map((mkt) => (
+                    <button
+                      key={mkt.id}
+                      type="button"
+                      onClick={() => setMpFilterId(mkt.id)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                        mpFilterId === mkt.id
+                          ? 'bg-[#064B55] text-white border-[#064B55]'
+                          : 'bg-white text-[#71858A] border-[#DCE6E9] hover:text-[#173E48]'
+                      }`}
+                    >
+                      {mkt.channelType === 'Tunez Shop' && (
+                        <ShoppingBag className="h-3.5 w-3.5" />
+                      )}
+                      {mkt.channelType === 'Ayksa Purchase Orders' && (
+                        <ClipboardList className="h-3.5 w-3.5" />
+                      )}
+                      <span>{mkt.name}</span>
+                    </button>
+                  ))}
+                  {hasUnmappedOtherEntries && (
+                    <button
+                      type="button"
+                      onClick={() => setMpFilterId('__UNMAPPED_OTHER__')}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                        mpFilterId === '__UNMAPPED_OTHER__'
+                          ? 'bg-[#064B55] text-white border-[#064B55]'
+                          : 'bg-white text-[#71858A] border-[#DCE6E9] hover:text-[#173E48]'
+                      }`}
+                    >
+                      Other
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => setMpFilterId('__UNMAPPED_OTHER__')}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
-                      mpFilterId === '__UNMAPPED_OTHER__'
-                        ? 'bg-[#064B55] text-white border-[#064B55]'
-                        : 'bg-white text-[#71858A] border-[#DCE6E9] hover:text-[#173E48]'
-                    }`}
+                    onClick={() => setCreateMktModalOpen(true)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg border border-dashed border-[#0E6670] text-[#0E6670] hover:bg-[#F3F8FA] transition-colors whitespace-nowrap"
                   >
-                    Other
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Create Marketplace</span>
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setCreateMktModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg border border-dashed border-[#0E6670] text-[#0E6670] hover:bg-[#F3F8FA] transition-colors"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Create Marketplace</span>
-                </button>
+                </div>
+
+                {/* Single-line Product Filter Dropdown + Transfer Stock Action */}
+                <div className="flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center gap-2 shrink-0">
+                  <AyksaSelect
+                    value={mpProductFilter}
+                    onChange={(val) => setMpProductFilter(val)}
+                    ariaLabel="Filter marketplace stock by product"
+                    className="w-full sm:w-[250px] xl:w-[285px]"
+                    menuAlign="right"
+                    options={[
+                      { value: 'ALL', label: 'All Tunez Products' },
+                      ...state.products.map((p) => ({
+                        value: p.id,
+                        label: `${p.sku} — ${p.name}`,
+                      })),
+                    ]}
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigateTo('stock-operations', {
+                        operationsTab: 'transfers',
+                        transferProductId:
+                          mpProductFilter !== 'ALL' ? mpProductFilter : undefined,
+                      })
+                    }
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670] whitespace-nowrap shrink-0"
+                  >
+                    <ArrowLeftRight className="h-3.5 w-3.5" />
+                    <span>Transfer Stock</span>
+                  </button>
+                </div>
               </div>
-              <div className="text-xs text-[#71858A]">
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#71858A] pt-1 border-t border-[#DCE6E9]/70">
                 <span>
                   Last Marketplace Sync:{' '}
                   <strong className="text-[#173E48]">
@@ -1339,7 +1401,6 @@ export function InventoryPage() {
                       : 'Not imported yet'}
                   </strong>
                 </span>
-                <span className="mx-2">·</span>
                 <span>Separate from company warehouse physical stock</span>
               </div>
             </div>
@@ -1506,9 +1567,9 @@ export function InventoryPage() {
                     No Ayksa Purchase Orders match your search. Click &ldquo;Receive Ayksa PO&rdquo; to log a buyer request.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <div className="max-h-[420px] overflow-auto ayksa-scroll">
                     <table className="w-full text-sm">
-                      <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                      <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                         <tr>
                           <th className="text-left px-4 py-2.5 font-semibold">PO #</th>
                           <th className="text-left px-3 py-2.5 font-semibold">Ayksa Buyer</th>
@@ -1715,9 +1776,9 @@ export function InventoryPage() {
                 </div>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="max-h-[520px] overflow-auto ayksa-scroll">
                 <table className="w-full text-sm">
-                  <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                     <tr>
                       <th className="text-left px-4 py-3 font-semibold">Product</th>
                       <th className="text-left px-3 py-3 font-semibold">Marketplace</th>
@@ -1867,9 +1928,9 @@ export function InventoryPage() {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg overflow-hidden"
+            className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg max-h-[90dvh] flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-[#0E6670]" />
                 <h3 className="text-base font-semibold text-[#173E48]">Add Warehouse</h3>
@@ -1882,7 +1943,7 @@ export function InventoryPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleCreateWarehouseSubmit} className="p-5 space-y-4">
+            <form onSubmit={handleCreateWarehouseSubmit} className="p-5 space-y-4 flex-1 min-h-0 overflow-y-auto ayksa-scroll">
               <div>
                 <label className="block text-xs font-medium text-[#173E48] mb-1">
                   Warehouse Name *
@@ -1948,9 +2009,9 @@ export function InventoryPage() {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg overflow-hidden"
+            className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg max-h-[90dvh] flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between shrink-0">
               <h3 className="text-base font-semibold text-[#173E48]">
                 {mpEditingId ? 'Update Marketplace Stock' : 'New Marketplace Listing'}
               </h3>
@@ -1962,7 +2023,7 @@ export function InventoryPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleMarketplaceSubmit} className="p-5 space-y-3.5">
+            <form onSubmit={handleMarketplaceSubmit} className="p-5 space-y-3.5 flex-1 min-h-0 overflow-y-auto ayksa-scroll">
               <div>
                 <label className="block text-xs font-medium text-[#173E48] mb-1">
                   Product *
@@ -2163,9 +2224,9 @@ export function InventoryPage() {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg overflow-hidden"
+            className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg max-h-[90dvh] flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <Store className="h-4 w-4 text-[#0E6670]" />
                 <h3 className="text-base font-semibold text-[#173E48]">
@@ -2180,7 +2241,7 @@ export function InventoryPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleCreateMarketplaceSubmit} className="p-5 space-y-4">
+            <form onSubmit={handleCreateMarketplaceSubmit} className="p-5 space-y-4 flex-1 min-h-0 overflow-y-auto ayksa-scroll">
               <div>
                 <label className="block text-xs font-medium text-[#173E48] mb-1">
                   Marketplace / Store Name *
@@ -2257,9 +2318,9 @@ export function InventoryPage() {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg overflow-hidden"
+            className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg max-h-[90dvh] flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <PackagePlus className="h-4 w-4 text-[#0E6670]" />
                 <h3 className="text-base font-semibold text-[#173E48]">
@@ -2274,7 +2335,7 @@ export function InventoryPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleAllocateSubmit} className="p-5 space-y-3.5">
+            <form onSubmit={handleAllocateSubmit} className="p-5 space-y-3.5 flex-1 min-h-0 overflow-y-auto ayksa-scroll">
               <div>
                 <label className="block text-xs font-medium text-[#173E48] mb-1">
                   Target Marketplace / Store *
@@ -2414,9 +2475,9 @@ export function InventoryPage() {
             <div
               role="dialog"
               aria-modal="true"
-              className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg overflow-hidden"
+              className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg max-h-[90dvh] flex flex-col overflow-hidden"
             >
-              <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between">
+              <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
                   <ShoppingBag className="h-4 w-4 text-[#0E6670]" />
                   <h3 className="text-base font-semibold text-[#173E48]">
@@ -2431,7 +2492,7 @@ export function InventoryPage() {
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <form onSubmit={handleSaleSubmit} className="p-5 space-y-4">
+              <form onSubmit={handleSaleSubmit} className="p-5 space-y-4 flex-1 min-h-0 overflow-y-auto ayksa-scroll">
                 <div className="bg-[#F3F8FA] border border-[#DCE6E9] rounded-lg p-3 flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-[#173E48]">
@@ -2513,9 +2574,9 @@ export function InventoryPage() {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg overflow-hidden"
+            className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg max-h-[90dvh] flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <ClipboardList className="h-4 w-4 text-[#0E6670]" />
                 <h3 className="text-base font-semibold text-[#173E48]">
@@ -2530,7 +2591,7 @@ export function InventoryPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleCreatePoSubmit} className="p-5 space-y-3.5">
+            <form onSubmit={handleCreatePoSubmit} className="p-5 space-y-3.5 flex-1 min-h-0 overflow-y-auto ayksa-scroll">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#173E48] mb-1">

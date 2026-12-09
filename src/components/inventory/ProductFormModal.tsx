@@ -192,7 +192,7 @@ export function ProductFormModal({
         aria-modal="true"
         className="w-full max-w-2xl bg-white border border-[#DCE6E9] rounded-xl shadow-lg max-h-[90vh] flex flex-col overflow-hidden"
       >
-        <div className="px-6 py-4 border-b border-[#DCE6E9] flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-[#DCE6E9] flex items-center justify-between shrink-0">
           <div>
             <h2 className="text-base font-semibold text-[#173E48]">
               {editingProduct ? 'Edit Product' : 'Add Product (Catalogue Master Sync)'}
@@ -211,7 +211,7 @@ export function ProductFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 flex-1 min-h-0 overflow-y-auto ayksa-scroll space-y-4">
           {!editingProduct && !currentUser.canCreateCatalogueProducts && (
             <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
               Only <strong>Admin</strong> role can create new products in Product Catalogue (current role: {currentUser.role}). Switch to Admin in the header profile menu to create products.

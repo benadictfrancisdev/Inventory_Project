@@ -11,6 +11,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { AyksaSelect } from '../components/ui/AyksaSelect';
 import { StatusIndicator } from '../components/ui/StatusIndicator';
 import { useInventory } from '../context/InventoryContext';
 import { exportRowsToExcel } from '../services/marketplaceSyncService';
@@ -966,8 +967,8 @@ export function MovementReportsPage() {
   return (
     <div className="space-y-5">
       {/* Sub-Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex items-center p-1 bg-white border border-[#DCE6E9] rounded-xl self-start flex-wrap">
+      <div className="lg:sticky lg:top-0 lg:z-20 lg:bg-[#F3F8FA]/95 lg:backdrop-blur-xs lg:-mx-7 lg:px-7 lg:-mt-7 lg:pt-5 lg:pb-3.5 lg:border-b lg:border-[#DCE6E9]/80 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div className="inline-flex items-center p-1 bg-white border border-[#DCE6E9] rounded-xl self-start max-w-full overflow-x-auto ayksa-scroll">
           {tabs.map((tab) => {
             const active = reportsTab === tab.id;
             return (
@@ -975,7 +976,7 @@ export function MovementReportsPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setReportsTab(tab.id)}
-                className={`px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+                className={`px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-[#064B55] text-white'
                     : 'text-[#71858A] hover:text-[#173E48]'
@@ -987,7 +988,7 @@ export function MovementReportsPage() {
           })}
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap xl:flex-nowrap items-center gap-2 self-start lg:self-auto shrink-0">
           {reportsTab !== 'reconciliation' && (
             <button
               type="button"
@@ -996,7 +997,7 @@ export function MovementReportsPage() {
                   ? handleExportMovementsCSV
                   : handleExportActiveReportCSV
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] whitespace-nowrap shrink-0"
             >
               <Download className="h-3.5 w-3.5 text-[#0E6670]" />
               <span>Export CSV</span>
@@ -1011,7 +1012,7 @@ export function MovementReportsPage() {
                   ? handleExportDiscrepanciesExcel
                   : handleExportActiveReportExcel
             }
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0] whitespace-nowrap shrink-0"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             <span>Export Excel</span>
@@ -1021,56 +1022,61 @@ export function MovementReportsPage() {
 
       {/* TAB A: STOCK MOVEMENT HISTORY */}
       {reportsTab === 'movements' && (
-        <section className="bg-white border border-[#DCE6E9] rounded-xl overflow-hidden">
+        <section className="bg-white border border-[#DCE6E9] rounded-xl">
           <div className="p-4 border-b border-[#DCE6E9] space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <div className="relative">
                 <Search className="h-4 w-4 text-[#71858A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
-                  type="search"
+                  type="text"
                   value={globalSearch}
                   onChange={(e) => {
                     setGlobalSearch(e.target.value);
                     setMovPage(1);
                   }}
                   placeholder="Search SKU, ref, user..."
-                  className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-[#F3F8FA] border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670] focus:bg-white"
+                  className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-[#F3F8FA] border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670] focus:bg-[#F3F8FA]"
                 />
+                {globalSearch && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGlobalSearch('');
+                      setMovPage(1);
+                    }}
+                    aria-label="Clear movement search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-[#71858A] hover:text-[#064B55]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
 
-              <select
+              <AyksaSelect
                 value={movWarehouse}
-                onChange={(e) => {
-                  setMovWarehouse(e.target.value);
+                onChange={(val) => {
+                  setMovWarehouse(val);
                   setMovPage(1);
                 }}
-                aria-label="Filter by warehouse"
-                className="px-3 py-2 text-xs sm:text-sm border border-[#DCE6E9] rounded-lg bg-white"
-              >
-                <option value="ALL">All Warehouses</option>
-                {state.warehouses.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Filter by warehouse"
+                options={[
+                  { value: 'ALL', label: 'All Warehouses' },
+                  ...state.warehouses.map((w) => ({ value: w.id, label: w.name })),
+                ]}
+              />
 
-              <select
+              <AyksaSelect
                 value={movType}
-                onChange={(e) => {
-                  setMovType(e.target.value as 'ALL' | MovementType);
+                onChange={(val) => {
+                  setMovType(val as 'ALL' | MovementType);
                   setMovPage(1);
                 }}
-                aria-label="Filter by movement type"
-                className="px-3 py-2 text-xs sm:text-sm border border-[#DCE6E9] rounded-lg bg-white"
-              >
-                <option value="ALL">All Movement Types</option>
-                {MOVEMENT_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Filter by movement type"
+                options={[
+                  { value: 'ALL', label: 'All Movement Types' },
+                  ...MOVEMENT_TYPES.map((t) => ({ value: t, label: t })),
+                ]}
+              />
 
               <input
                 type="date"
@@ -1127,9 +1133,9 @@ export function MovementReportsPage() {
               No stock movement records match your current filters.
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="max-h-[520px] overflow-auto ayksa-scroll">
               <table className="w-full text-xs sm:text-sm">
-                <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                   <tr>
                     <th className="text-left px-4 py-3 font-semibold">Date</th>
                     <th className="text-left px-3 py-3 font-semibold">Product</th>
@@ -1281,21 +1287,18 @@ export function MovementReportsPage() {
                 <label className="block text-xs font-medium text-[#173E48] mb-1">
                   Warehouse *
                 </label>
-                <select
+                <AyksaSelect
                   value={recWarehouseId}
-                  onChange={(e) => {
-                    const nextWh = e.target.value;
+                  onChange={(nextWh) => {
                     setRecWarehouseId(nextWh);
                     resetRecDraftsToSystem(nextWh);
                   }}
-                  className="w-full px-3 py-2 text-sm border border-[#DCE6E9] rounded-lg bg-white"
-                >
-                  {state.warehouses.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name} ({w.code})
-                    </option>
-                  ))}
-                </select>
+                  ariaLabel="Reconciliation warehouse"
+                  options={state.warehouses.map((w) => ({
+                    value: w.id,
+                    label: `${w.name} (${w.code})`,
+                  }))}
+                />
               </div>
 
               <div>
@@ -1314,24 +1317,25 @@ export function MovementReportsPage() {
                 <label className="block text-xs font-medium text-[#173E48] mb-1">
                   Source Mode
                 </label>
-                <select
+                <AyksaSelect
                   value={recSourceType}
-                  onChange={(e) =>
+                  onChange={(val) =>
                     setRecSourceType(
-                      e.target.value as
+                      val as
                         | 'Manual Count'
                         | 'Physical Excel'
                         | 'Flipkart Excel'
                         | 'Three-Way'
                     )
                   }
-                  className="w-full px-3 py-2 text-sm border border-[#DCE6E9] rounded-lg bg-white"
-                >
-                  <option value="Three-Way">Three-Way (Warehouse + Marketplace)</option>
-                  <option value="Manual Count">Manual Warehouse Count</option>
-                  <option value="Physical Excel">Physical Excel Import</option>
-                  <option value="Flipkart Excel">Flipkart Excel Import</option>
-                </select>
+                  ariaLabel="Reconciliation source mode"
+                  options={[
+                    { value: 'Three-Way', label: 'Three-Way (Warehouse + Marketplace)' },
+                    { value: 'Manual Count', label: 'Manual Warehouse Count' },
+                    { value: 'Physical Excel', label: 'Physical Excel Import' },
+                    { value: 'Flipkart Excel', label: 'Flipkart Excel Import' },
+                  ]}
+                />
               </div>
 
               <div>
@@ -1349,9 +1353,9 @@ export function MovementReportsPage() {
             </div>
 
             {/* Interactive Count Table */}
-            <div className="border border-[#DCE6E9] rounded-xl overflow-x-auto">
+            <div className="border border-[#DCE6E9] rounded-xl max-h-[460px] overflow-auto ayksa-scroll">
               <table className="w-full text-xs sm:text-sm">
-                <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                   <tr>
                     <th className="text-left px-4 py-2.5 font-semibold">Product</th>
                     <th className="text-right px-3 py-2.5 font-semibold">Ayksa System</th>
@@ -1558,9 +1562,9 @@ export function MovementReportsPage() {
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="max-h-[460px] overflow-auto ayksa-scroll">
                 <table className="w-full text-xs sm:text-sm">
-                  <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                     <tr>
                       <th className="text-left px-4 py-3 font-semibold">Session</th>
                       <th className="text-left px-3 py-3 font-semibold">Product</th>
@@ -1718,9 +1722,9 @@ export function MovementReportsPage() {
                 Reconciliation Sessions History
               </h3>
             </div>
-            <div className="overflow-x-auto">
+            <div className="max-h-[380px] overflow-auto ayksa-scroll">
               <table className="w-full text-xs sm:text-sm">
-                <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                   <tr>
                     <th className="text-left px-4 py-3 font-semibold">Session #</th>
                     <th className="text-left px-3 py-3 font-semibold">Date</th>
@@ -1827,36 +1831,36 @@ export function MovementReportsPage() {
               <label className="block text-[11px] font-medium text-[#71858A] mb-1">
                 Product Filter
               </label>
-              <select
+              <AyksaSelect
                 value={repProductId}
-                onChange={(e) => setRepProductId(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs sm:text-sm border border-[#DCE6E9] rounded-lg bg-white"
-              >
-                <option value="ALL">All Products</option>
-                {state.products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.sku} — {p.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setRepProductId}
+                ariaLabel="Report product filter"
+                options={[
+                  { value: 'ALL', label: 'All Products' },
+                  ...state.products.map((p) => ({
+                    value: p.id,
+                    label: `${p.sku} — ${p.name}`,
+                  })),
+                ]}
+              />
             </div>
 
             <div>
               <label className="block text-[11px] font-medium text-[#71858A] mb-1">
                 Warehouse Filter
               </label>
-              <select
+              <AyksaSelect
                 value={repWarehouseId}
-                onChange={(e) => setRepWarehouseId(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs sm:text-sm border border-[#DCE6E9] rounded-lg bg-white"
-              >
-                <option value="ALL">All Warehouses</option>
-                {state.warehouses.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setRepWarehouseId}
+                ariaLabel="Report warehouse filter"
+                options={[
+                  { value: 'ALL', label: 'All Warehouses' },
+                  ...state.warehouses.map((w) => ({
+                    value: w.id,
+                    label: w.name,
+                  })),
+                ]}
+              />
             </div>
 
             <div>
@@ -1895,10 +1899,10 @@ export function MovementReportsPage() {
               </span>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="max-h-[520px] overflow-auto ayksa-scroll">
               {activeReport === 'current' && (
                 <table className="w-full text-sm">
-                  <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                     <tr>
                       <th className="text-left px-4 py-3 font-semibold">SKU</th>
                       <th className="text-left px-3 py-3 font-semibold">Product</th>
@@ -1945,7 +1949,7 @@ export function MovementReportsPage() {
 
               {activeReport === 'warehouse' && (
                 <table className="w-full text-sm">
-                  <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                     <tr>
                       <th className="text-left px-4 py-3 font-semibold">Warehouse</th>
                       <th className="text-left px-3 py-3 font-semibold">SKU</th>
@@ -1994,7 +1998,7 @@ export function MovementReportsPage() {
                   </div>
                 ) : (
                   <table className="w-full text-sm">
-                    <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                    <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                       <tr>
                         <th className="text-left px-4 py-3 font-semibold">SKU</th>
                         <th className="text-left px-3 py-3 font-semibold">Product</th>
@@ -2044,7 +2048,7 @@ export function MovementReportsPage() {
                   </div>
                 ) : (
                   <table className="w-full text-sm">
-                    <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                    <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                       <tr>
                         <th className="text-left px-4 py-3 font-semibold">Date</th>
                         <th className="text-left px-3 py-3 font-semibold">Reference</th>
@@ -2091,7 +2095,7 @@ export function MovementReportsPage() {
 
               {activeReport === 'valuation' && (
                 <table className="w-full text-sm">
-                  <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                     <tr>
                       <th className="text-left px-4 py-3 font-semibold">SKU</th>
                       <th className="text-left px-3 py-3 font-semibold">Product</th>
@@ -2160,7 +2164,7 @@ export function MovementReportsPage() {
 
               {activeReport === 'marketplace' && (
                 <table className="w-full text-sm">
-                  <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                     <tr>
                       <th className="text-left px-4 py-3 font-semibold">SKU</th>
                       <th className="text-left px-3 py-3 font-semibold">Product</th>
@@ -2223,7 +2227,7 @@ export function MovementReportsPage() {
                   </div>
                 ) : (
                   <table className="w-full text-sm">
-                    <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                    <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                       <tr>
                         <th className="text-left px-4 py-3 font-semibold">Session #</th>
                         <th className="text-left px-3 py-3 font-semibold">Date</th>
@@ -2312,7 +2316,7 @@ export function MovementReportsPage() {
             aria-modal="true"
             className="w-full max-w-md bg-white h-full border-l border-[#DCE6E9] shadow-xl flex flex-col"
           >
-            <div className="px-6 py-4 border-b border-[#DCE6E9] flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-[#DCE6E9] flex items-center justify-between shrink-0">
               <div>
                 <p className="text-xs font-mono-tabular font-semibold text-[#0E6670]">
                   {selectedMovement.referenceNumber}
@@ -2330,7 +2334,7 @@ export function MovementReportsPage() {
               </button>
             </div>
 
-            <div className="p-6 space-y-4 text-sm flex-1 overflow-y-auto">
+            <div className="p-6 space-y-4 text-sm flex-1 min-h-0 overflow-y-auto ayksa-scroll">
               <div className="flex items-start gap-2.5 p-3 rounded-lg bg-[#F3F8FA] border border-[#DCE6E9] text-xs text-[#71858A]">
                 <Info className="h-4 w-4 text-[#0E6670] shrink-0 mt-0.5" />
                 <span>

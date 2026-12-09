@@ -461,8 +461,8 @@ export function StockInwardPage() {
   return (
     <div className="space-y-5">
       {/* Mode Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="inline-flex items-center p-1 bg-white border border-[#DCE6E9] rounded-xl self-start">
+      <div className="lg:sticky lg:top-0 lg:z-20 lg:bg-[#F3F8FA]/95 lg:backdrop-blur-xs lg:-mx-7 lg:px-7 lg:-mt-7 lg:pt-5 lg:pb-3.5 lg:border-b lg:border-[#DCE6E9]/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="inline-flex items-center p-1 bg-white border border-[#DCE6E9] rounded-xl self-start max-w-full overflow-x-auto ayksa-scroll">
           <button
             type="button"
             onClick={() => setMode('form')}
@@ -601,9 +601,9 @@ export function StockInwardPage() {
               </button>
             </div>
 
-            <div className="border border-[#DCE6E9] rounded-xl overflow-x-auto">
+            <div className="border border-[#DCE6E9] rounded-xl max-h-[380px] overflow-auto ayksa-scroll">
               <table className="w-full text-sm">
-                <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                   <tr>
                     <th className="text-left px-4 py-2.5 font-semibold">Product *</th>
                     <th className="text-left px-3 py-2.5 font-semibold w-40">
@@ -847,9 +847,9 @@ export function StockInwardPage() {
                 </div>
               </div>
 
-              <div className="border border-[#DCE6E9] rounded-xl overflow-x-auto">
+              <div className="border border-[#DCE6E9] rounded-xl max-h-[420px] overflow-auto ayksa-scroll">
                 <table className="w-full text-xs">
-                  <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-[#71858A]">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-[#71858A]">
                     <tr>
                       <th className="text-left px-3 py-2.5 font-semibold">Row</th>
                       <th className="text-left px-3 py-2.5 font-semibold">SKU</th>
@@ -931,9 +931,9 @@ export function StockInwardPage() {
             </button>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="max-h-[520px] overflow-auto ayksa-scroll">
             <table className="w-full text-sm">
-              <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+              <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                 <tr>
                   <th className="text-left px-4 py-3 font-semibold">GRN #</th>
                   <th className="text-left px-3 py-3 font-semibold">Date</th>
@@ -1090,9 +1090,9 @@ export function StockInwardPage() {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-2xl bg-white border border-[#DCE6E9] rounded-xl shadow-lg overflow-hidden"
+            className="w-full max-w-2xl bg-white border border-[#DCE6E9] rounded-xl shadow-lg max-h-[90dvh] flex flex-col overflow-hidden"
           >
-            <div className="px-6 py-4 border-b border-[#DCE6E9] flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-[#DCE6E9] flex items-center justify-between shrink-0">
               <div>
                 <p className="text-xs font-mono-tabular text-[#0E6670] font-semibold">
                   {previewGrn.grnNumber}
@@ -1109,7 +1109,7 @@ export function StockInwardPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+            <div className="p-6 space-y-4 flex-1 min-h-0 overflow-y-auto ayksa-scroll">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-[#F3F8FA] p-3.5 rounded-lg border border-[#DCE6E9]">
                 <div>
                   <span className="text-[#71858A] block">Supplier</span>

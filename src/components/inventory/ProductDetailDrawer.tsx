@@ -41,7 +41,7 @@ export function ProductDetailDrawer({
         aria-modal="true"
         className="w-full max-w-lg bg-white h-full border-l border-[#DCE6E9] shadow-xl flex flex-col"
       >
-        <div className="px-6 py-4 border-b border-[#DCE6E9] flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-[#DCE6E9] flex items-center justify-between shrink-0">
           <div>
             <p className="text-xs font-mono-tabular text-[#0E6670] font-semibold">
               {product.sku}
@@ -68,7 +68,7 @@ export function ProductDetailDrawer({
           </div>
         </div>
 
-        <div className="p-6 overflow-y-auto space-y-6 flex-1">
+        <div className="p-6 flex-1 min-h-0 overflow-y-auto ayksa-scroll space-y-6">
           {/* Header summary */}
           <div className="flex items-start gap-4">
             <ProductThumb src={product.imageUrl} alt={product.name} size="lg" />

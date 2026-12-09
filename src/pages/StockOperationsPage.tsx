@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -50,6 +50,8 @@ export function StockOperationsPage() {
     users,
     operationsTab,
     setOperationsTab,
+    pendingTransferProductId,
+    clearPendingTransferProductId,
     switchUser,
     createTransfer,
     dispatchTransfer,
@@ -72,6 +74,13 @@ export function StockOperationsPage() {
   const [trfProductId, setTrfProductId] = useState(state.products[0]?.id ?? '');
   const [trfQty, setTrfQty] = useState('10');
   const [trfNotes, setTrfNotes] = useState('');
+
+  useEffect(() => {
+    if (pendingTransferProductId) {
+      setTrfProductId(pendingTransferProductId);
+      clearPendingTransferProductId();
+    }
+  }, [pendingTransferProductId, clearPendingTransferProductId]);
 
   const nextTransferNumber = useMemo(
     () =>
@@ -295,24 +304,26 @@ export function StockOperationsPage() {
   return (
     <div className="space-y-5">
       {/* Sub-Tabs */}
-      <div className="inline-flex items-center p-1 bg-white border border-[#DCE6E9] rounded-xl flex-wrap">
-        {tabs.map((tab) => {
-          const active = operationsTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setOperationsTab(tab.id)}
-              className={`px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
-                active
-                  ? 'bg-[#064B55] text-white'
-                  : 'text-[#71858A] hover:text-[#173E48]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+      <div className="lg:sticky lg:top-0 lg:z-20 lg:bg-[#F3F8FA]/95 lg:backdrop-blur-xs lg:-mx-7 lg:px-7 lg:-mt-7 lg:pt-5 lg:pb-3.5 lg:border-b lg:border-[#DCE6E9]/80">
+        <div className="inline-flex items-center p-1 bg-white border border-[#DCE6E9] rounded-xl flex-wrap">
+          {tabs.map((tab) => {
+            const active = operationsTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setOperationsTab(tab.id)}
+                className={`px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-[#064B55] text-white'
+                    : 'text-[#71858A] hover:text-[#173E48]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* TAB A: STOCK TRANSFER */}
@@ -464,9 +475,9 @@ export function StockOperationsPage() {
                 Transfer History & Workflow
               </h3>
             </div>
-            <div className="overflow-x-auto">
+            <div className="max-h-[460px] overflow-auto ayksa-scroll">
               <table className="w-full text-sm">
-                <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                   <tr>
                     <th className="text-left px-4 py-3 font-semibold">Transfer #</th>
                     <th className="text-left px-3 py-3 font-semibold">Product</th>
@@ -737,9 +748,9 @@ export function StockOperationsPage() {
                 Stock Adjustments & Approval Register
               </h3>
             </div>
-            <div className="overflow-x-auto">
+            <div className="max-h-[460px] overflow-auto ayksa-scroll">
               <table className="w-full text-sm">
-                <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                   <tr>
                     <th className="text-left px-4 py-3 font-semibold">Adjustment #</th>
                     <th className="text-left px-3 py-3 font-semibold">Product</th>
@@ -982,9 +993,9 @@ export function StockOperationsPage() {
             )}
 
             {state.orderReservations.length > 0 && (
-              <div className="border border-[#DCE6E9] rounded-xl overflow-x-auto">
+              <div className="border border-[#DCE6E9] rounded-xl max-h-[360px] overflow-auto ayksa-scroll">
                 <table className="w-full text-sm">
-                  <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                     <tr>
                       <th className="text-left px-4 py-2.5 font-semibold">Order Ref</th>
                       <th className="text-left px-3 py-2.5 font-semibold">Partner</th>
@@ -1146,9 +1157,9 @@ export function StockOperationsPage() {
                 </button>
               </div>
 
-              <div className="border border-[#DCE6E9] rounded-xl overflow-x-auto">
+              <div className="border border-[#DCE6E9] rounded-xl max-h-[360px] overflow-auto ayksa-scroll">
                 <table className="w-full text-sm">
-                  <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                     <tr>
                       <th className="text-left px-4 py-2.5 font-semibold">Product</th>
                       <th className="text-right px-3 py-2.5 font-semibold">Available</th>
@@ -1279,9 +1290,9 @@ export function StockOperationsPage() {
             <div className="px-5 py-4 border-b border-[#DCE6E9]">
               <h3 className="text-sm font-semibold text-[#173E48]">Dispatch Register</h3>
             </div>
-            <div className="overflow-x-auto">
+            <div className="max-h-[460px] overflow-auto ayksa-scroll">
               <table className="w-full text-sm">
-                <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                   <tr>
                     <th className="text-left px-4 py-3 font-semibold">Dispatch #</th>
                     <th className="text-left px-3 py-3 font-semibold">Date</th>
@@ -1477,9 +1488,9 @@ export function StockOperationsPage() {
             </form>
 
             {state.returns.length > 0 && (
-              <div className="border border-[#DCE6E9] rounded-xl overflow-x-auto">
+              <div className="border border-[#DCE6E9] rounded-xl max-h-[360px] overflow-auto ayksa-scroll">
                 <table className="w-full text-sm">
-                  <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                     <tr>
                       <th className="text-left px-4 py-2.5 font-semibold">Return #</th>
                       <th className="text-left px-3 py-2.5 font-semibold">Date</th>
@@ -1549,8 +1560,8 @@ export function StockOperationsPage() {
       {/* Reject Adjustment Modal */}
       {rejectModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#064B55]/35 backdrop-blur-[1px] p-4">
-          <div className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between">
+          <div className="w-full max-w-md bg-white border border-[#DCE6E9] rounded-xl shadow-lg max-h-[90dvh] flex flex-col overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#DCE6E9] flex items-center justify-between shrink-0">
               <h3 className="text-base font-semibold text-[#173E48]">
                 Reject Stock Adjustment
               </h3>
@@ -1564,7 +1575,7 @@ export function StockOperationsPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="p-5 space-y-4">
+            <div className="p-5 space-y-4 flex-1 min-h-0 overflow-y-auto ayksa-scroll">
               <div>
                 <label className="block text-xs font-medium text-[#173E48] mb-1">
                   Rejection Reason

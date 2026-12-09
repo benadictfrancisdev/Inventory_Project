@@ -226,9 +226,9 @@ export function ProductExportModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-xl bg-white border border-[#DCE6E9] rounded-xl shadow-lg overflow-hidden"
+        className="w-full max-w-xl bg-white border border-[#DCE6E9] rounded-xl shadow-lg max-h-[90dvh] flex flex-col overflow-hidden"
       >
-        <div className="px-6 py-4 border-b border-[#DCE6E9] flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-[#DCE6E9] flex items-center justify-between shrink-0">
           <div>
             <h2 className="text-base font-semibold text-[#173E48]">
               Export Inventory & Marketplace Templates
@@ -246,7 +246,7 @@ export function ProductExportModal({
           </button>
         </div>
 
-        <div className="p-6 space-y-4">
+        <div className="p-6 space-y-4 flex-1 min-h-0 overflow-y-auto ayksa-scroll">
           <div>
             <label className="block text-xs font-semibold text-[#173E48] mb-1.5">
               Product Selection Scope
@@ -322,7 +322,7 @@ export function ProductExportModal({
           )}
         </div>
 
-        <div className="px-6 py-4 border-t border-[#DCE6E9] flex justify-end gap-2.5">
+        <div className="px-6 py-4 border-t border-[#DCE6E9] flex justify-end gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onClose}

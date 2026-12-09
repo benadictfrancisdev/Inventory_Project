@@ -112,8 +112,15 @@ export function DashboardPage() {
 
     for (const mov of sorted) {
       const dayKey = mov.date.slice(0, 10);
+      const parsedDate = new Date(`${dayKey}T00:00:00`);
+      const shortLabel = Number.isNaN(parsedDate.getTime())
+        ? formatDate(dayKey)
+        : parsedDate.toLocaleDateString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+          });
       const existing = dayMap.get(dayKey) ?? {
-        label: formatDate(dayKey),
+        label: shortLabel,
         inward: 0,
         outward: 0,
       };
@@ -237,20 +244,20 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Quick Actions Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white border border-[#DCE6E9] rounded-xl px-5 py-4">
-        <div>
+      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 bg-white border border-[#DCE6E9] rounded-xl px-5 py-4">
+        <div className="min-w-0">
           <h2 className="text-sm font-semibold text-[#173E48]">Quick Inventory Actions</h2>
           <p className="text-xs text-[#71858A]">
             Manage Tunez products, record inward GRNs, transfer between hubs, or reconcile stock.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() =>
               navigateTo('inventory', { inventoryTab: 'products', openAddProduct: true })
             }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0] transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0] transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Product</span>
@@ -258,7 +265,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={() => navigateTo('stock-inward')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670] transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670] transition-colors whitespace-nowrap shrink-0"
           >
             <PackageCheck className="h-3.5 w-3.5" />
             <span>Receive Stock</span>
@@ -266,7 +273,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={() => navigateTo('stock-operations', { operationsTab: 'transfers' })}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] transition-colors whitespace-nowrap shrink-0"
           >
             <ArrowLeftRight className="h-3.5 w-3.5 text-[#0E6670]" />
             <span>Transfer Stock</span>
@@ -274,7 +281,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={() => navigateTo('stock-operations', { operationsTab: 'dispatches' })}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] transition-colors whitespace-nowrap shrink-0"
           >
             <Send className="h-3.5 w-3.5 text-[#0E6670]" />
             <span>Create Dispatch</span>
@@ -414,7 +421,12 @@ export function DashboardPage() {
             </div>
           ) : (
             <div className="flex-1 flex flex-col justify-end pt-2">
-              <div className="grid grid-cols-7 gap-2 sm:gap-3 items-end h-44 border-b border-[#DCE6E9] pb-2">
+              <div
+                className="grid gap-3 sm:gap-4 items-end h-44 border-b border-[#DCE6E9] pb-2"
+                style={{
+                  gridTemplateColumns: `repeat(${inwardOutwardSeries.entries.length}, minmax(0, 1fr))`,
+                }}
+              >
                 {inwardOutwardSeries.entries.map((item) => {
                   const inHeight = Math.round(
                     (item.inward / inwardOutwardSeries.maxVal) * 100
@@ -427,7 +439,7 @@ export function DashboardPage() {
                       key={item.label}
                       className="flex flex-col items-center justify-end h-full group"
                     >
-                      <div className="flex items-end gap-1 h-36 w-full justify-center">
+                      <div className="flex items-end gap-1.5 h-36 w-full justify-center">
                         <div className="flex flex-col items-center justify-end h-full w-3.5 sm:w-4">
                           {item.inward > 0 && (
                             <span className="text-[10px] text-[#0E6670] font-medium tabular-nums mb-0.5">
@@ -461,13 +473,18 @@ export function DashboardPage() {
                   );
                 })}
               </div>
-              <div className="grid grid-cols-7 gap-2 sm:gap-3 pt-2">
+              <div
+                className="grid gap-3 sm:gap-4 pt-2"
+                style={{
+                  gridTemplateColumns: `repeat(${inwardOutwardSeries.entries.length}, minmax(0, 1fr))`,
+                }}
+              >
                 {inwardOutwardSeries.entries.map((item) => (
                   <span
                     key={item.label}
-                    className="text-[11px] text-center text-[#71858A] truncate"
+                    className="text-[11px] font-medium text-center text-[#71858A] whitespace-nowrap"
                   >
-                    {item.label.replace(/,\s*\d{4}$/, '')}
+                    {item.label}
                   </span>
                 ))}
               </div>
@@ -508,9 +525,9 @@ export function DashboardPage() {
               No marketplace allocations recorded yet.
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="max-h-[320px] overflow-auto ayksa-scroll">
               <table className="w-full text-xs sm:text-sm">
-                <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
                   <tr>
                     <th className="text-left px-4 py-2.5 font-semibold">Channel</th>
                     <th className="text-right px-3 py-2.5 font-semibold">Sent</th>
@@ -586,7 +603,7 @@ export function DashboardPage() {
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#DCE6E9]">
+            <div className="divide-y divide-[#DCE6E9] max-h-[320px] overflow-y-auto ayksa-scroll">
               {openDiscrepancies.slice(0, 5).map((disc) => {
                 const prod = state.products.find((p) => p.id === disc.productId);
                 const wh = state.warehouses.find((w) => w.id === disc.warehouseId);
@@ -671,7 +688,7 @@ export function DashboardPage() {
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#DCE6E9]">
+            <div className="divide-y divide-[#DCE6E9] max-h-[320px] overflow-y-auto ayksa-scroll">
               {lowStockProducts.map((summary) => (
                 <div
                   key={summary.product.id}
@@ -747,7 +764,7 @@ export function DashboardPage() {
               No stock movements logged yet.
             </div>
           ) : (
-            <div className="divide-y divide-[#DCE6E9]">
+            <div className="divide-y divide-[#DCE6E9] max-h-[320px] overflow-y-auto ayksa-scroll">
               {recentMovements.map((mov) => {
                 const isIn = mov.quantityIn > 0;
                 return (

@@ -32,6 +32,7 @@ export interface NavigationOptions {
   searchQuery?: string;
   selectedReportId?: string;
   openAddProduct?: boolean;
+  transferProductId?: string;
 }
 
 interface InventoryContextValue {
@@ -50,6 +51,7 @@ interface InventoryContextValue {
     openAddProduct?: boolean;
   } | null;
   pendingReportId: string | null;
+  pendingTransferProductId: string | null;
   toasts: ToastMessage[];
   setActivePage: (page: PageId) => void;
   setInventoryTab: (tab: InventoryTabId) => void;
@@ -58,11 +60,11 @@ interface InventoryContextValue {
   setGlobalSearch: (q: string) => void;
   clearPendingFilters: () => void;
   clearPendingReportId: () => void;
+  clearPendingTransferProductId: () => void;
   navigateTo: (page: PageId, options?: NavigationOptions) => void;
   pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
   switchUser: (userId: string) => void;
-  resetDemoData: () => void;
 
   // Business actions
   saveProduct: (
@@ -255,6 +257,7 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
     openAddProduct?: boolean;
   } | null>(null);
   const [pendingReportId, setPendingReportId] = useState<string | null>(null);
+  const [pendingTransferProductId, setPendingTransferProductId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   useEffect(() => {
@@ -289,6 +292,7 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
     if (options?.reportsTab) setReportsTab(options.reportsTab);
     if (options?.searchQuery !== undefined) setGlobalSearch(options.searchQuery);
     if (options?.selectedReportId) setPendingReportId(options.selectedReportId);
+    if (options?.transferProductId) setPendingTransferProductId(options.transferProductId);
     if (
       options?.stockStatusFilter !== undefined ||
       options?.warehouseFilter !== undefined ||
@@ -310,6 +314,10 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
     setPendingReportId(null);
   }, []);
 
+  const clearPendingTransferProductId = useCallback(() => {
+    setPendingTransferProductId(null);
+  }, []);
+
   const switchUser = useCallback(
     (userId: string) => {
       const target = DEMO_USERS.find((u) => u.id === userId);
@@ -323,17 +331,6 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
     },
     [pushToast]
   );
-
-  const resetDemoData = useCallback(() => {
-    const fresh = inventoryRepository.resetDemoState();
-    setState(fresh);
-    setGlobalSearch('');
-    pushToast({
-      type: 'info',
-      title: 'Demo inventory reset',
-      message: 'Restored illustrative Tunez demo products and balances.',
-    });
-  }, [pushToast]);
 
   const runAction = useCallback(
     <T,>(fn: () => T, successTitle: string, successMessage?: string): T | null => {
@@ -1060,6 +1057,7 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
         globalSearch,
         pendingInventoryFilter,
         pendingReportId,
+        pendingTransferProductId,
         toasts,
         setActivePage,
         setInventoryTab,
@@ -1068,11 +1066,11 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
         setGlobalSearch,
         clearPendingFilters,
         clearPendingReportId,
+        clearPendingTransferProductId,
         navigateTo,
         pushToast,
         dismissToast,
         switchUser,
-        resetDemoData,
         saveProduct,
         createWarehouse,
         saveDraftGRN,
