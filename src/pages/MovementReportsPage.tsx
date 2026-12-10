@@ -146,6 +146,12 @@ export function MovementReportsPage() {
   const [recDrafts, setRecDrafts] = useState<Record<string, ReconciliationDraftEntry>>({});
   const [discFilter, setDiscFilter] = useState<'UNRESOLVED' | 'ALL'>('UNRESOLVED');
 
+  useEffect(() => {
+    if ((!recWarehouseId || !state.warehouses.some((w) => w.id === recWarehouseId)) && state.warehouses.length > 0) {
+      setRecWarehouseId(state.warehouses[0].id);
+    }
+  }, [recWarehouseId, state.warehouses]);
+
   // Pre-populate draft counts when warehouse or product catalog changes
   useEffect(() => {
     setRecDrafts((prev) => {
@@ -1293,6 +1299,7 @@ export function MovementReportsPage() {
                     setRecWarehouseId(nextWh);
                     resetRecDraftsToSystem(nextWh);
                   }}
+                  placeholder="No warehouses available"
                   ariaLabel="Reconciliation warehouse"
                   options={state.warehouses.map((w) => ({
                     value: w.id,
@@ -1353,140 +1360,146 @@ export function MovementReportsPage() {
             </div>
 
             {/* Interactive Count Table */}
-            <div className="border border-[#DCE6E9] rounded-xl max-h-[460px] overflow-auto ayksa-scroll">
-              <table className="w-full text-xs sm:text-sm">
-                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
-                  <tr>
-                    <th className="text-left px-4 py-2.5 font-semibold">Product</th>
-                    <th className="text-right px-3 py-2.5 font-semibold">Ayksa System</th>
-                    <th className="text-right px-3 py-2.5 font-semibold w-28">
-                      Physical Count
-                    </th>
-                    <th className="text-right px-3 py-2.5 font-semibold">Phys Var</th>
-                    <th className="text-right px-3 py-2.5 font-semibold">Mkt System</th>
-                    <th className="text-right px-3 py-2.5 font-semibold w-28">
-                      Mkt Reported
-                    </th>
-                    <th className="text-right px-3 py-2.5 font-semibold">Mkt Var</th>
-                    <th className="text-left px-3 py-2.5 font-semibold">Classification</th>
-                    <th className="text-left px-3 py-2.5 font-semibold">Remarks</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
-                  {recPreviewRows.map((row) => {
-                    const draft = recDrafts[row.product.id] ?? {
-                      physicalQty: '',
-                      marketplaceReportedQty: '',
-                      notes: '',
-                    };
-                    return (
-                      <tr key={row.product.id} className="hover:bg-[#F3F8FA]/50">
-                        <td className="px-4 py-2.5">
-                          <p className="font-semibold text-[#173E48]">
-                            {row.product.name}
-                          </p>
-                          <p className="text-xs text-[#71858A] font-mono-tabular">
-                            {row.product.sku}
-                          </p>
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-medium">
-                          {formatNumber(row.systemQty)}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <input
-                            type="number"
-                            min="0"
-                            value={draft.physicalQty}
-                            onChange={(e) =>
-                              setRecDrafts((prev) => ({
-                                ...prev,
-                                [row.product.id]: {
-                                  ...draft,
-                                  physicalQty: e.target.value,
-                                },
-                              }))
-                            }
-                            aria-label={`Physical count for ${row.product.sku}`}
-                            className="w-full px-2.5 py-1 text-right text-sm border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670]"
-                          />
-                        </td>
-                        <td
-                          className={`px-3 py-2.5 text-right font-semibold ${
-                            row.physVar < 0
-                              ? 'text-red-700'
-                              : row.physVar > 0
-                                ? 'text-amber-700'
-                                : 'text-[#71858A]'
-                          }`}
-                        >
-                          {row.physVar > 0 ? `+${row.physVar}` : row.physVar}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-medium">
-                          {formatNumber(row.mktSystemQty)}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <input
-                            type="number"
-                            min="0"
-                            value={draft.marketplaceReportedQty}
-                            onChange={(e) =>
-                              setRecDrafts((prev) => ({
-                                ...prev,
-                                [row.product.id]: {
-                                  ...draft,
-                                  marketplaceReportedQty: e.target.value,
-                                },
-                              }))
-                            }
-                            placeholder="—"
-                            aria-label={`Marketplace reported count for ${row.product.sku}`}
-                            className="w-full px-2.5 py-1 text-right text-sm border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670]"
-                          />
-                        </td>
-                        <td
-                          className={`px-3 py-2.5 text-right font-semibold ${
-                            row.mktVar !== 0 ? 'text-amber-700' : 'text-[#71858A]'
-                          }`}
-                        >
-                          {row.mktVar > 0 ? `+${row.mktVar}` : row.mktVar}
-                        </td>
-                        <td className="px-3 py-2.5 text-xs whitespace-nowrap">
-                          <span
-                            className={`font-semibold ${
-                              row.classification === 'Matched'
-                                ? 'text-emerald-700'
-                                : row.classification === 'Physical Shortage' ||
-                                    row.classification === 'Dual Mismatch'
-                                  ? 'text-red-700'
-                                  : 'text-amber-700'
+            {state.warehouses.length === 0 || recPreviewRows.length === 0 ? (
+              <div className="p-10 text-center text-xs text-[#71858A] border border-dashed border-[#DCE6E9] rounded-xl bg-[#F3F8FA]/40">
+                Add at least one warehouse and product before starting a stock reconciliation session.
+              </div>
+            ) : (
+              <div className="border border-[#DCE6E9] rounded-xl max-h-[460px] overflow-auto ayksa-scroll">
+                <table className="w-full text-xs sm:text-sm">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                    <tr>
+                      <th className="text-left px-4 py-2.5 font-semibold">Product</th>
+                      <th className="text-right px-3 py-2.5 font-semibold">Ayksa System</th>
+                      <th className="text-right px-3 py-2.5 font-semibold w-28">
+                        Physical Count
+                      </th>
+                      <th className="text-right px-3 py-2.5 font-semibold">Phys Var</th>
+                      <th className="text-right px-3 py-2.5 font-semibold">Mkt System</th>
+                      <th className="text-right px-3 py-2.5 font-semibold w-28">
+                        Mkt Reported
+                      </th>
+                      <th className="text-right px-3 py-2.5 font-semibold">Mkt Var</th>
+                      <th className="text-left px-3 py-2.5 font-semibold">Classification</th>
+                      <th className="text-left px-3 py-2.5 font-semibold">Remarks</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
+                    {recPreviewRows.map((row) => {
+                      const draft = recDrafts[row.product.id] ?? {
+                        physicalQty: '',
+                        marketplaceReportedQty: '',
+                        notes: '',
+                      };
+                      return (
+                        <tr key={row.product.id} className="hover:bg-[#F3F8FA]/50">
+                          <td className="px-4 py-2.5">
+                            <p className="font-semibold text-[#173E48]">
+                              {row.product.name}
+                            </p>
+                            <p className="text-xs text-[#71858A] font-mono-tabular">
+                              {row.product.sku}
+                            </p>
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-medium">
+                            {formatNumber(row.systemQty)}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <input
+                              type="number"
+                              min="0"
+                              value={draft.physicalQty}
+                              onChange={(e) =>
+                                setRecDrafts((prev) => ({
+                                  ...prev,
+                                  [row.product.id]: {
+                                    ...draft,
+                                    physicalQty: e.target.value,
+                                  },
+                                }))
+                              }
+                              aria-label={`Physical count for ${row.product.sku}`}
+                              className="w-full px-2.5 py-1 text-right text-sm border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670]"
+                            />
+                          </td>
+                          <td
+                            className={`px-3 py-2.5 text-right font-semibold ${
+                              row.physVar < 0
+                                ? 'text-red-700'
+                                : row.physVar > 0
+                                  ? 'text-amber-700'
+                                  : 'text-[#71858A]'
                             }`}
                           >
-                            {row.classification}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <input
-                            type="text"
-                            value={draft.notes}
-                            onChange={(e) =>
-                              setRecDrafts((prev) => ({
-                                ...prev,
-                                [row.product.id]: {
-                                  ...draft,
-                                  notes: e.target.value,
-                                },
-                              }))
-                            }
-                            placeholder="Optional note"
-                            className="w-full min-w-[120px] px-2.5 py-1 text-xs border border-[#DCE6E9] rounded-lg"
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                            {row.physVar > 0 ? `+${row.physVar}` : row.physVar}
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-medium">
+                            {formatNumber(row.mktSystemQty)}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <input
+                              type="number"
+                              min="0"
+                              value={draft.marketplaceReportedQty}
+                              onChange={(e) =>
+                                setRecDrafts((prev) => ({
+                                  ...prev,
+                                  [row.product.id]: {
+                                    ...draft,
+                                    marketplaceReportedQty: e.target.value,
+                                  },
+                                }))
+                              }
+                              placeholder="—"
+                              aria-label={`Marketplace reported count for ${row.product.sku}`}
+                              className="w-full px-2.5 py-1 text-right text-sm border border-[#DCE6E9] rounded-lg focus:outline-none focus:border-[#0E6670]"
+                            />
+                          </td>
+                          <td
+                            className={`px-3 py-2.5 text-right font-semibold ${
+                              row.mktVar !== 0 ? 'text-amber-700' : 'text-[#71858A]'
+                            }`}
+                          >
+                            {row.mktVar > 0 ? `+${row.mktVar}` : row.mktVar}
+                          </td>
+                          <td className="px-3 py-2.5 text-xs whitespace-nowrap">
+                            <span
+                              className={`font-semibold ${
+                                row.classification === 'Matched'
+                                  ? 'text-emerald-700'
+                                  : row.classification === 'Physical Shortage' ||
+                                      row.classification === 'Dual Mismatch'
+                                    ? 'text-red-700'
+                                    : 'text-amber-700'
+                              }`}
+                            >
+                              {row.classification}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <input
+                              type="text"
+                              value={draft.notes}
+                              onChange={(e) =>
+                                setRecDrafts((prev) => ({
+                                  ...prev,
+                                  [row.product.id]: {
+                                    ...draft,
+                                    notes: e.target.value,
+                                  },
+                                }))
+                              }
+                              placeholder="Optional note"
+                              className="w-full min-w-[120px] px-2.5 py-1 text-xs border border-[#DCE6E9] rounded-lg"
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <p className="text-xs text-[#71858A]">
@@ -1499,15 +1512,17 @@ export function MovementReportsPage() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  disabled={!recWarehouseId || recPreviewRows.length === 0}
                   onClick={() => resetRecDraftsToSystem(recWarehouseId)}
-                  className="px-3.5 py-2 text-xs font-medium rounded-lg border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA]"
+                  className="px-3.5 py-2 text-xs font-medium rounded-lg border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Reset to System
                 </button>
                 <button
                   type="button"
+                  disabled={!recWarehouseId || recPreviewRows.length === 0}
                   onClick={handleSaveReconciliationSession}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <ClipboardCheck className="h-4 w-4" />
                   <span>Save Reconciliation Session</span>
@@ -1722,67 +1737,73 @@ export function MovementReportsPage() {
                 Reconciliation Sessions History
               </h3>
             </div>
-            <div className="max-h-[380px] overflow-auto ayksa-scroll">
-              <table className="w-full text-xs sm:text-sm">
-                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
-                  <tr>
-                    <th className="text-left px-4 py-3 font-semibold">Session #</th>
-                    <th className="text-left px-3 py-3 font-semibold">Date</th>
-                    <th className="text-left px-3 py-3 font-semibold">Warehouse</th>
-                    <th className="text-left px-3 py-3 font-semibold">Source</th>
-                    <th className="text-right px-3 py-3 font-semibold">Checked</th>
-                    <th className="text-right px-3 py-3 font-semibold">Discrepancies</th>
-                    <th className="text-left px-3 py-3 font-semibold">Status</th>
-                    <th className="text-right px-4 py-3 font-semibold">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
-                  {state.reconciliationSessions.map((sess) => {
-                    const wh = state.warehouses.find((w) => w.id === sess.warehouseId);
-                    return (
-                      <tr key={sess.id} className="hover:bg-[#F3F8FA]/60">
-                        <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
-                          {sess.sessionNumber}
-                        </td>
-                        <td className="px-3 py-3 text-xs text-[#71858A]">
-                          {formatDate(sess.reconciliationDate)}
-                        </td>
-                        <td className="px-3 py-3 text-xs text-[#173E48]">
-                          {wh?.name ?? '—'}
-                        </td>
-                        <td className="px-3 py-3 text-xs text-[#71858A]">
-                          {sess.sourceType}
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          {formatNumber(sess.totalItemsChecked)}
-                        </td>
-                        <td className="px-3 py-3 text-right font-semibold text-amber-700">
-                          {formatNumber(sess.discrepancyCount)}
-                        </td>
-                        <td className="px-3 py-3 whitespace-nowrap">
-                          <StatusIndicator status={sess.status} />
-                        </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          {sess.status !== 'Closed' ? (
-                            <button
-                              type="button"
-                              onClick={() => closeReconciliation(sess.id)}
-                              className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#DCE6E9] text-[#064B55] hover:bg-[#F3F8FA]"
-                            >
-                              Close Session
-                            </button>
-                          ) : (
-                            <span className="text-xs text-[#71858A]">
-                              Closed by {sess.closedBy}
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            {state.reconciliationSessions.length === 0 ? (
+              <div className="p-8 text-center text-xs text-[#71858A]">
+                No reconciliation sessions recorded yet.
+              </div>
+            ) : (
+              <div className="max-h-[380px] overflow-auto ayksa-scroll">
+                <table className="w-full text-xs sm:text-sm">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                    <tr>
+                      <th className="text-left px-4 py-3 font-semibold">Session #</th>
+                      <th className="text-left px-3 py-3 font-semibold">Date</th>
+                      <th className="text-left px-3 py-3 font-semibold">Warehouse</th>
+                      <th className="text-left px-3 py-3 font-semibold">Source</th>
+                      <th className="text-right px-3 py-3 font-semibold">Checked</th>
+                      <th className="text-right px-3 py-3 font-semibold">Discrepancies</th>
+                      <th className="text-left px-3 py-3 font-semibold">Status</th>
+                      <th className="text-right px-4 py-3 font-semibold">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
+                    {state.reconciliationSessions.map((sess) => {
+                      const wh = state.warehouses.find((w) => w.id === sess.warehouseId);
+                      return (
+                        <tr key={sess.id} className="hover:bg-[#F3F8FA]/60">
+                          <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
+                            {sess.sessionNumber}
+                          </td>
+                          <td className="px-3 py-3 text-xs text-[#71858A]">
+                            {formatDate(sess.reconciliationDate)}
+                          </td>
+                          <td className="px-3 py-3 text-xs text-[#173E48]">
+                            {wh?.name ?? '—'}
+                          </td>
+                          <td className="px-3 py-3 text-xs text-[#71858A]">
+                            {sess.sourceType}
+                          </td>
+                          <td className="px-3 py-3 text-right">
+                            {formatNumber(sess.totalItemsChecked)}
+                          </td>
+                          <td className="px-3 py-3 text-right font-semibold text-amber-700">
+                            {formatNumber(sess.discrepancyCount)}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap">
+                            <StatusIndicator status={sess.status} />
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            {sess.status !== 'Closed' ? (
+                              <button
+                                type="button"
+                                onClick={() => closeReconciliation(sess.id)}
+                                className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#DCE6E9] text-[#064B55] hover:bg-[#F3F8FA]"
+                              >
+                                Close Session
+                              </button>
+                            ) : (
+                              <span className="text-xs text-[#71858A]">
+                                Closed by {sess.closedBy}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -1900,96 +1921,106 @@ export function MovementReportsPage() {
             </div>
 
             <div className="max-h-[520px] overflow-auto ayksa-scroll">
-              {activeReport === 'current' && (
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
-                    <tr>
-                      <th className="text-left px-4 py-3 font-semibold">SKU</th>
-                      <th className="text-left px-3 py-3 font-semibold">Product</th>
-                      <th className="text-left px-3 py-3 font-semibold">Category</th>
-                      <th className="text-right px-3 py-3 font-semibold">Physical</th>
-                      <th className="text-right px-3 py-3 font-semibold">Reserved</th>
-                      <th className="text-right px-3 py-3 font-semibold">Available</th>
-                      <th className="text-right px-3 py-3 font-semibold">Min Level</th>
-                      <th className="text-left px-4 py-3 font-semibold">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
-                    {currentStockRows.map((s) => (
-                      <tr key={s.product.id}>
-                        <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
-                          {s.product.sku}
-                        </td>
-                        <td className="px-3 py-3 font-medium text-[#173E48]">
-                          {s.product.name}
-                        </td>
-                        <td className="px-3 py-3 text-xs text-[#71858A]">
-                          {s.product.category}
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          {formatNumber(s.physicalStock)}
-                        </td>
-                        <td className="px-3 py-3 text-right text-[#71858A]">
-                          {formatNumber(s.reservedStock)}
-                        </td>
-                        <td className="px-3 py-3 text-right font-bold text-[#064B55]">
-                          {formatNumber(s.availableStock)}
-                        </td>
-                        <td className="px-3 py-3 text-right text-[#71858A]">
-                          {formatNumber(s.product.minimumStockLevel)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <StatusIndicator status={s.healthStatus} />
-                        </td>
+              {activeReport === 'current' &&
+                (currentStockRows.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-[#71858A]">
+                    No products in inventory yet.
+                  </div>
+                ) : (
+                  <table className="w-full text-sm">
+                    <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                      <tr>
+                        <th className="text-left px-4 py-3 font-semibold">SKU</th>
+                        <th className="text-left px-3 py-3 font-semibold">Product</th>
+                        <th className="text-left px-3 py-3 font-semibold">Category</th>
+                        <th className="text-right px-3 py-3 font-semibold">Physical</th>
+                        <th className="text-right px-3 py-3 font-semibold">Reserved</th>
+                        <th className="text-right px-3 py-3 font-semibold">Available</th>
+                        <th className="text-right px-3 py-3 font-semibold">Min Level</th>
+                        <th className="text-left px-4 py-3 font-semibold">Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+                    </thead>
+                    <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
+                      {currentStockRows.map((s) => (
+                        <tr key={s.product.id}>
+                          <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
+                            {s.product.sku}
+                          </td>
+                          <td className="px-3 py-3 font-medium text-[#173E48]">
+                            {s.product.name}
+                          </td>
+                          <td className="px-3 py-3 text-xs text-[#71858A]">
+                            {s.product.category}
+                          </td>
+                          <td className="px-3 py-3 text-right">
+                            {formatNumber(s.physicalStock)}
+                          </td>
+                          <td className="px-3 py-3 text-right text-[#71858A]">
+                            {formatNumber(s.reservedStock)}
+                          </td>
+                          <td className="px-3 py-3 text-right font-bold text-[#064B55]">
+                            {formatNumber(s.availableStock)}
+                          </td>
+                          <td className="px-3 py-3 text-right text-[#71858A]">
+                            {formatNumber(s.product.minimumStockLevel)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <StatusIndicator status={s.healthStatus} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ))}
 
-              {activeReport === 'warehouse' && (
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
-                    <tr>
-                      <th className="text-left px-4 py-3 font-semibold">Warehouse</th>
-                      <th className="text-left px-3 py-3 font-semibold">SKU</th>
-                      <th className="text-left px-3 py-3 font-semibold">Product</th>
-                      <th className="text-right px-3 py-3 font-semibold">Physical</th>
-                      <th className="text-right px-3 py-3 font-semibold">Reserved</th>
-                      <th className="text-right px-3 py-3 font-semibold">Available</th>
-                      <th className="text-right px-3 py-3 font-semibold">In Transit</th>
-                      <th className="text-right px-4 py-3 font-semibold">Value</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
-                    {warehouseReportRows.map((r, i) => (
-                      <tr key={`${r.warehouseCode}-${r.sku}-${i}`}>
-                        <td className="px-4 py-3 font-medium text-[#173E48]">
-                          {r.warehouseName}{' '}
-                          <span className="text-xs text-[#71858A]">({r.warehouseCode})</span>
-                        </td>
-                        <td className="px-3 py-3 font-mono-tabular text-xs text-[#064B55]">
-                          {r.sku}
-                        </td>
-                        <td className="px-3 py-3">{r.productName}</td>
-                        <td className="px-3 py-3 text-right">{formatNumber(r.physical)}</td>
-                        <td className="px-3 py-3 text-right text-[#71858A]">
-                          {formatNumber(r.reserved)}
-                        </td>
-                        <td className="px-3 py-3 text-right font-bold text-[#064B55]">
-                          {formatNumber(r.available)}
-                        </td>
-                        <td className="px-3 py-3 text-right text-[#0E6670]">
-                          {formatNumber(r.inTransit)}
-                        </td>
-                        <td className="px-4 py-3 text-right font-semibold">
-                          {formatINR(r.value)}
-                        </td>
+              {activeReport === 'warehouse' &&
+                (warehouseReportRows.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-[#71858A]">
+                    No warehouse stock records available yet.
+                  </div>
+                ) : (
+                  <table className="w-full text-sm">
+                    <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                      <tr>
+                        <th className="text-left px-4 py-3 font-semibold">Warehouse</th>
+                        <th className="text-left px-3 py-3 font-semibold">SKU</th>
+                        <th className="text-left px-3 py-3 font-semibold">Product</th>
+                        <th className="text-right px-3 py-3 font-semibold">Physical</th>
+                        <th className="text-right px-3 py-3 font-semibold">Reserved</th>
+                        <th className="text-right px-3 py-3 font-semibold">Available</th>
+                        <th className="text-right px-3 py-3 font-semibold">In Transit</th>
+                        <th className="text-right px-4 py-3 font-semibold">Value</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+                    </thead>
+                    <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
+                      {warehouseReportRows.map((r, i) => (
+                        <tr key={`${r.warehouseCode}-${r.sku}-${i}`}>
+                          <td className="px-4 py-3 font-medium text-[#173E48]">
+                            {r.warehouseName}{' '}
+                            <span className="text-xs text-[#71858A]">({r.warehouseCode})</span>
+                          </td>
+                          <td className="px-3 py-3 font-mono-tabular text-xs text-[#064B55]">
+                            {r.sku}
+                          </td>
+                          <td className="px-3 py-3">{r.productName}</td>
+                          <td className="px-3 py-3 text-right">{formatNumber(r.physical)}</td>
+                          <td className="px-3 py-3 text-right text-[#71858A]">
+                            {formatNumber(r.reserved)}
+                          </td>
+                          <td className="px-3 py-3 text-right font-bold text-[#064B55]">
+                            {formatNumber(r.available)}
+                          </td>
+                          <td className="px-3 py-3 text-right text-[#0E6670]">
+                            {formatNumber(r.inTransit)}
+                          </td>
+                          <td className="px-4 py-3 text-right font-semibold">
+                            {formatINR(r.value)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ))}
 
               {activeReport === 'low-stock' &&
                 (lowStockRows.length === 0 ? (
@@ -2093,132 +2124,142 @@ export function MovementReportsPage() {
                   </table>
                 ))}
 
-              {activeReport === 'valuation' && (
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
-                    <tr>
-                      <th className="text-left px-4 py-3 font-semibold">SKU</th>
-                      <th className="text-left px-3 py-3 font-semibold">Product</th>
-                      <th className="text-right px-3 py-3 font-semibold">Physical</th>
-                      <th className="text-right px-3 py-3 font-semibold">In Transit</th>
-                      <th className="text-right px-3 py-3 font-semibold">Weighted Avg Cost</th>
-                      <th className="text-right px-3 py-3 font-semibold">Selling Price</th>
-                      <th className="text-right px-3 py-3 font-semibold">Inventory Value</th>
-                      <th className="text-right px-4 py-3 font-semibold">Retail Value</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
-                    {currentStockRows.map((s) => (
-                      <tr key={s.product.id}>
-                        <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
-                          {s.product.sku}
-                        </td>
-                        <td className="px-3 py-3 font-medium text-[#173E48]">
-                          {s.product.name}
+              {activeReport === 'valuation' &&
+                (currentStockRows.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-[#71858A]">
+                    No inventory items available for valuation yet.
+                  </div>
+                ) : (
+                  <table className="w-full text-sm">
+                    <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                      <tr>
+                        <th className="text-left px-4 py-3 font-semibold">SKU</th>
+                        <th className="text-left px-3 py-3 font-semibold">Product</th>
+                        <th className="text-right px-3 py-3 font-semibold">Physical</th>
+                        <th className="text-right px-3 py-3 font-semibold">In Transit</th>
+                        <th className="text-right px-3 py-3 font-semibold">Weighted Avg Cost</th>
+                        <th className="text-right px-3 py-3 font-semibold">Selling Price</th>
+                        <th className="text-right px-3 py-3 font-semibold">Inventory Value</th>
+                        <th className="text-right px-4 py-3 font-semibold">Retail Value</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
+                      {currentStockRows.map((s) => (
+                        <tr key={s.product.id}>
+                          <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
+                            {s.product.sku}
+                          </td>
+                          <td className="px-3 py-3 font-medium text-[#173E48]">
+                            {s.product.name}
+                          </td>
+                          <td className="px-3 py-3 text-right">
+                            {formatNumber(s.physicalStock)}
+                          </td>
+                          <td className="px-3 py-3 text-right text-[#0E6670]">
+                            {formatNumber(s.inTransitStock)}
+                          </td>
+                          <td className="px-3 py-3 text-right">
+                            {formatINR(s.product.averageCost)}
+                          </td>
+                          <td className="px-3 py-3 text-right">
+                            {formatINR(s.product.sellingPrice)}
+                          </td>
+                          <td className="px-3 py-3 text-right font-bold text-[#064B55]">
+                            {formatINR(s.stockValue)}
+                          </td>
+                          <td className="px-4 py-3 text-right text-[#71858A]">
+                            {formatINR(
+                              (s.physicalStock + s.inTransitStock) * s.product.sellingPrice
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                      <tr className="bg-[#F3F8FA] font-bold text-[#064B55]">
+                        <td colSpan={6} className="px-4 py-3 text-right">
+                          Total Valuation
                         </td>
                         <td className="px-3 py-3 text-right">
-                          {formatNumber(s.physicalStock)}
-                        </td>
-                        <td className="px-3 py-3 text-right text-[#0E6670]">
-                          {formatNumber(s.inTransitStock)}
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          {formatINR(s.product.averageCost)}
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          {formatINR(s.product.sellingPrice)}
-                        </td>
-                        <td className="px-3 py-3 text-right font-bold text-[#064B55]">
-                          {formatINR(s.stockValue)}
-                        </td>
-                        <td className="px-4 py-3 text-right text-[#71858A]">
                           {formatINR(
-                            (s.physicalStock + s.inTransitStock) * s.product.sellingPrice
+                            currentStockRows.reduce((a, b) => a + b.stockValue, 0)
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {formatINR(
+                            currentStockRows.reduce(
+                              (a, b) =>
+                                a +
+                                (b.physicalStock + b.inTransitStock) * b.product.sellingPrice,
+                              0
+                            )
                           )}
                         </td>
                       </tr>
-                    ))}
-                    <tr className="bg-[#F3F8FA] font-bold text-[#064B55]">
-                      <td colSpan={6} className="px-4 py-3 text-right">
-                        Total Valuation
-                      </td>
-                      <td className="px-3 py-3 text-right">
-                        {formatINR(
-                          currentStockRows.reduce((a, b) => a + b.stockValue, 0)
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {formatINR(
-                          currentStockRows.reduce(
-                            (a, b) =>
-                              a +
-                              (b.physicalStock + b.inTransitStock) * b.product.sellingPrice,
-                            0
-                          )
-                        )}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              )}
+                    </tbody>
+                  </table>
+                ))}
 
-              {activeReport === 'marketplace' && (
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
-                    <tr>
-                      <th className="text-left px-4 py-3 font-semibold">SKU</th>
-                      <th className="text-left px-3 py-3 font-semibold">Product</th>
-                      <th className="text-left px-3 py-3 font-semibold">Marketplace</th>
-                      <th className="text-left px-3 py-3 font-semibold">Fulfilment Hub</th>
-                      <th className="text-right px-3 py-3 font-semibold">Sent</th>
-                      <th className="text-right px-3 py-3 font-semibold">Sold</th>
-                      <th className="text-right px-3 py-3 font-semibold">Returned</th>
-                      <th className="text-right px-3 py-3 font-semibold">Remaining</th>
-                      <th className="text-left px-4 py-3 font-semibold">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
-                    {marketplaceReportRows.map((m) => {
-                      const prod = state.products.find((p) => p.id === m.productId);
-                      return (
-                        <tr key={m.id}>
-                          <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
-                            {prod?.sku ?? '—'}
-                          </td>
-                          <td className="px-3 py-3 font-medium text-[#173E48]">
-                            {prod?.name ?? '—'}
-                          </td>
-                          <td className="px-3 py-3">
-                            {m.marketplace === 'Other' && m.channelLabel
-                              ? m.channelLabel
-                              : m.marketplace}
-                          </td>
-                          <td className="px-3 py-3 text-xs text-[#71858A]">
-                            {m.marketplaceWarehouse ?? '—'}
-                          </td>
-                          <td className="px-3 py-3 text-right">
-                            {formatNumber(m.sentQuantity)}
-                          </td>
-                          <td className="px-3 py-3 text-right">
-                            {formatNumber(m.soldQuantity)}
-                          </td>
-                          <td className="px-3 py-3 text-right text-amber-700">
-                            {formatNumber(m.returnedQuantity)}
-                          </td>
-                          <td className="px-3 py-3 text-right font-bold text-[#064B55]">
-                            {formatNumber(getMarketplaceRemaining(m))}
-                          </td>
-                          <td className="px-4 py-3">
-                            <StatusIndicator
-                              status={m.reconciliationStatus ?? 'Pending Review'}
-                            />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
+              {activeReport === 'marketplace' &&
+                (marketplaceReportRows.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-[#71858A]">
+                    No marketplace stock entries recorded yet.
+                  </div>
+                ) : (
+                  <table className="w-full text-sm">
+                    <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                      <tr>
+                        <th className="text-left px-4 py-3 font-semibold">SKU</th>
+                        <th className="text-left px-3 py-3 font-semibold">Product</th>
+                        <th className="text-left px-3 py-3 font-semibold">Marketplace</th>
+                        <th className="text-left px-3 py-3 font-semibold">Fulfilment Hub</th>
+                        <th className="text-right px-3 py-3 font-semibold">Sent</th>
+                        <th className="text-right px-3 py-3 font-semibold">Sold</th>
+                        <th className="text-right px-3 py-3 font-semibold">Returned</th>
+                        <th className="text-right px-3 py-3 font-semibold">Remaining</th>
+                        <th className="text-left px-4 py-3 font-semibold">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
+                      {marketplaceReportRows.map((m) => {
+                        const prod = state.products.find((p) => p.id === m.productId);
+                        return (
+                          <tr key={m.id}>
+                            <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
+                              {prod?.sku ?? '—'}
+                            </td>
+                            <td className="px-3 py-3 font-medium text-[#173E48]">
+                              {prod?.name ?? '—'}
+                            </td>
+                            <td className="px-3 py-3">
+                              {m.marketplace === 'Other' && m.channelLabel
+                                ? m.channelLabel
+                                : m.marketplace}
+                            </td>
+                            <td className="px-3 py-3 text-xs text-[#71858A]">
+                              {m.marketplaceWarehouse ?? '—'}
+                            </td>
+                            <td className="px-3 py-3 text-right">
+                              {formatNumber(m.sentQuantity)}
+                            </td>
+                            <td className="px-3 py-3 text-right">
+                              {formatNumber(m.soldQuantity)}
+                            </td>
+                            <td className="px-3 py-3 text-right text-amber-700">
+                              {formatNumber(m.returnedQuantity)}
+                            </td>
+                            <td className="px-3 py-3 text-right font-bold text-[#064B55]">
+                              {formatNumber(getMarketplaceRemaining(m))}
+                            </td>
+                            <td className="px-4 py-3">
+                              <StatusIndicator
+                                status={m.reconciliationStatus ?? 'Pending Review'}
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                ))}
 
               {activeReport === 'reconciliation' &&
                 (reconciliationReportRows.length === 0 ? (

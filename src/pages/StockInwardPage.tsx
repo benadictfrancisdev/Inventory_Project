@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
   AlertCircle,
@@ -96,6 +96,30 @@ export function StockInwardPage() {
   const [excelFileName, setExcelFileName] = useState<string | null>(null);
   const [parsedRows, setParsedRows] = useState<ParsedExcelRow[]>([]);
   const [confirmImportOpen, setConfirmImportOpen] = useState(false);
+
+  useEffect(() => {
+    if ((!warehouseId || !state.warehouses.some((w) => w.id === warehouseId)) && state.warehouses.length > 0) {
+      setWarehouseId(state.warehouses[0].id);
+    }
+  }, [warehouseId, state.warehouses]);
+
+  useEffect(() => {
+    if (state.products.length === 0) return;
+    const firstProd = state.products[0];
+    setRows((prev) =>
+      prev.some((r) => !r.productId)
+        ? prev.map((r) =>
+            r.productId
+              ? r
+              : {
+                  ...r,
+                  productId: firstProd.id,
+                  unitCost: String(firstProd.averageCost),
+                }
+          )
+        : prev
+    );
+  }, [state.products]);
 
   const resetForm = () => {
     setEditingGrnId(undefined);
@@ -931,96 +955,102 @@ export function StockInwardPage() {
             </button>
           </div>
 
-          <div className="max-h-[520px] overflow-auto ayksa-scroll">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
-                <tr>
-                  <th className="text-left px-4 py-3 font-semibold">GRN #</th>
-                  <th className="text-left px-3 py-3 font-semibold">Date</th>
-                  <th className="text-left px-3 py-3 font-semibold">Supplier</th>
-                  <th className="text-left px-3 py-3 font-semibold">Invoice #</th>
-                  <th className="text-left px-3 py-3 font-semibold">Warehouse</th>
-                  <th className="text-right px-3 py-3 font-semibold">Items</th>
-                  <th className="text-right px-3 py-3 font-semibold">Total Value</th>
-                  <th className="text-left px-3 py-3 font-semibold">Status</th>
-                  <th className="text-right px-4 py-3 font-semibold">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#DCE6E9]">
-                {state.grns.map((grn) => {
-                  const wh = state.warehouses.find((w) => w.id === grn.warehouseId);
-                  const totalUnits = grn.items.reduce(
-                    (acc, i) => acc + i.receivedQuantity,
-                    0
-                  );
-                  const totalValue = grn.items.reduce(
-                    (acc, i) => acc + i.receivedQuantity * i.unitCost,
-                    0
-                  );
-                  return (
-                    <tr key={grn.id} className="hover:bg-[#F3F8FA]/60">
-                      <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
-                        {grn.grnNumber}
-                      </td>
-                      <td className="px-3 py-3 text-xs text-[#71858A] whitespace-nowrap">
-                        {formatDate(grn.receivedDate)}
-                      </td>
-                      <td className="px-3 py-3 text-sm font-medium text-[#173E48]">
-                        {grn.supplierName}
-                      </td>
-                      <td className="px-3 py-3 font-mono-tabular text-xs">
-                        {grn.invoiceNumber}
-                      </td>
-                      <td className="px-3 py-3 text-xs text-[#71858A]">
-                        {wh?.name ?? '—'}
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums text-xs">
-                        {grn.items.length} SKUs ({formatNumber(totalUnits)} units)
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums font-semibold">
-                        {formatINR(totalValue)}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
-                        <StatusIndicator status={grn.status} />
-                      </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPreviewUnsaved(false);
-                            setPreviewGrn(grn);
-                          }}
-                          className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA]"
-                        >
-                          Preview
-                        </button>
-                        {grn.status === 'Draft' && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => loadDraftIntoForm(grn)}
-                              className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[#DCE6E9] text-[#0E6670] hover:bg-[#F3F8FA]"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setConfirmGrnModal({ open: true, existingGrnId: grn.id })
-                              }
-                              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0]"
-                            >
-                              Confirm
-                            </button>
-                          </>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          {state.grns.length === 0 ? (
+            <div className="p-10 text-center text-xs text-[#71858A]">
+              No GRNs recorded yet. Create a Goods Received Note or import via Excel to record inward stock.
+            </div>
+          ) : (
+            <div className="max-h-[520px] overflow-auto ayksa-scroll">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                  <tr>
+                    <th className="text-left px-4 py-3 font-semibold">GRN #</th>
+                    <th className="text-left px-3 py-3 font-semibold">Date</th>
+                    <th className="text-left px-3 py-3 font-semibold">Supplier</th>
+                    <th className="text-left px-3 py-3 font-semibold">Invoice #</th>
+                    <th className="text-left px-3 py-3 font-semibold">Warehouse</th>
+                    <th className="text-right px-3 py-3 font-semibold">Items</th>
+                    <th className="text-right px-3 py-3 font-semibold">Total Value</th>
+                    <th className="text-left px-3 py-3 font-semibold">Status</th>
+                    <th className="text-right px-4 py-3 font-semibold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#DCE6E9]">
+                  {state.grns.map((grn) => {
+                    const wh = state.warehouses.find((w) => w.id === grn.warehouseId);
+                    const totalUnits = grn.items.reduce(
+                      (acc, i) => acc + i.receivedQuantity,
+                      0
+                    );
+                    const totalValue = grn.items.reduce(
+                      (acc, i) => acc + i.receivedQuantity * i.unitCost,
+                      0
+                    );
+                    return (
+                      <tr key={grn.id} className="hover:bg-[#F3F8FA]/60">
+                        <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
+                          {grn.grnNumber}
+                        </td>
+                        <td className="px-3 py-3 text-xs text-[#71858A] whitespace-nowrap">
+                          {formatDate(grn.receivedDate)}
+                        </td>
+                        <td className="px-3 py-3 text-sm font-medium text-[#173E48]">
+                          {grn.supplierName}
+                        </td>
+                        <td className="px-3 py-3 font-mono-tabular text-xs">
+                          {grn.invoiceNumber}
+                        </td>
+                        <td className="px-3 py-3 text-xs text-[#71858A]">
+                          {wh?.name ?? '—'}
+                        </td>
+                        <td className="px-3 py-3 text-right tabular-nums text-xs">
+                          {grn.items.length} SKUs ({formatNumber(totalUnits)} units)
+                        </td>
+                        <td className="px-3 py-3 text-right tabular-nums font-semibold">
+                          {formatINR(totalValue)}
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          <StatusIndicator status={grn.status} />
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPreviewUnsaved(false);
+                              setPreviewGrn(grn);
+                            }}
+                            className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[#DCE6E9] text-[#173E48] hover:bg-[#F3F8FA]"
+                          >
+                            Preview
+                          </button>
+                          {grn.status === 'Draft' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => loadDraftIntoForm(grn)}
+                                className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[#DCE6E9] text-[#0E6670] hover:bg-[#F3F8FA]"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmGrnModal({ open: true, existingGrnId: grn.id })
+                                }
+                                className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0]"
+                              >
+                                Confirm
+                              </button>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       )}
 

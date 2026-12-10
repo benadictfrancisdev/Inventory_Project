@@ -818,52 +818,64 @@ export function ProductImportModal({ open, onClose }: ProductImportModalProps) {
           )}
 
           {tab === 'history' && (
-            <div className="border border-[#DCE6E9] rounded-xl overflow-x-auto">
-              <table className="w-full text-xs sm:text-sm">
-                <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
-                  <tr>
-                    <th className="text-left px-4 py-3 font-semibold">Batch #</th>
-                    <th className="text-left px-3 py-3 font-semibold">Import Type</th>
-                    <th className="text-left px-3 py-3 font-semibold">File Name</th>
-                    <th className="text-right px-3 py-3 font-semibold">Created</th>
-                    <th className="text-right px-3 py-3 font-semibold">Updated</th>
-                    <th className="text-right px-3 py-3 font-semibold">Skipped</th>
-                    <th className="text-right px-3 py-3 font-semibold">Rejected</th>
-                    <th className="text-left px-4 py-3 font-semibold">Imported By</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
-                  {state.excelImportBatches.map((b) => (
-                    <tr key={b.id} className="hover:bg-[#F3F8FA]/60">
-                      <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
-                        {b.batchNumber}
-                      </td>
-                      <td className="px-3 py-3 text-xs font-medium text-[#173E48]">
-                        {b.importType}
-                      </td>
-                      <td className="px-3 py-3 text-xs text-[#71858A] max-w-[200px] truncate">
-                        {b.fileName}
-                      </td>
-                      <td className="px-3 py-3 text-right text-emerald-700 font-semibold">
-                        {b.createdCount}
-                      </td>
-                      <td className="px-3 py-3 text-right text-[#0E6670] font-semibold">
-                        {b.updatedCount}
-                      </td>
-                      <td className="px-3 py-3 text-right text-[#71858A]">
-                        {b.skippedCount}
-                      </td>
-                      <td className="px-3 py-3 text-right text-red-700">
-                        {b.rejectedCount}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-[#71858A] whitespace-nowrap">
-                        {b.importedBy} · {formatDateTime(b.importedAt)}
-                      </td>
+            state.excelImportBatches.length === 0 ? (
+              <div className="py-12 px-4 text-center border border-dashed border-[#DCE6E9] rounded-xl bg-[#F3F8FA]/40">
+                <History className="h-8 w-8 text-[#0E6670] mx-auto mb-2" />
+                <p className="text-sm font-semibold text-[#173E48]">
+                  No Excel import batches recorded yet
+                </p>
+                <p className="text-xs text-[#71858A] mt-1">
+                  Import a Manufacturer, Flipkart, or Ayksa spreadsheet to view batch audit logs here.
+                </p>
+              </div>
+            ) : (
+              <div className="border border-[#DCE6E9] rounded-xl overflow-x-auto">
+                <table className="w-full text-xs sm:text-sm">
+                  <thead className="bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                    <tr>
+                      <th className="text-left px-4 py-3 font-semibold">Batch #</th>
+                      <th className="text-left px-3 py-3 font-semibold">Import Type</th>
+                      <th className="text-left px-3 py-3 font-semibold">File Name</th>
+                      <th className="text-right px-3 py-3 font-semibold">Created</th>
+                      <th className="text-right px-3 py-3 font-semibold">Updated</th>
+                      <th className="text-right px-3 py-3 font-semibold">Skipped</th>
+                      <th className="text-right px-3 py-3 font-semibold">Rejected</th>
+                      <th className="text-left px-4 py-3 font-semibold">Imported By</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
+                    {state.excelImportBatches.map((b) => (
+                      <tr key={b.id} className="hover:bg-[#F3F8FA]/60">
+                        <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
+                          {b.batchNumber}
+                        </td>
+                        <td className="px-3 py-3 text-xs font-medium text-[#173E48]">
+                          {b.importType}
+                        </td>
+                        <td className="px-3 py-3 text-xs text-[#71858A] max-w-[200px] truncate">
+                          {b.fileName}
+                        </td>
+                        <td className="px-3 py-3 text-right text-emerald-700 font-semibold">
+                          {b.createdCount}
+                        </td>
+                        <td className="px-3 py-3 text-right text-[#0E6670] font-semibold">
+                          {b.updatedCount}
+                        </td>
+                        <td className="px-3 py-3 text-right text-[#71858A]">
+                          {b.skippedCount}
+                        </td>
+                        <td className="px-3 py-3 text-right text-red-700">
+                          {b.rejectedCount}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[#71858A] whitespace-nowrap">
+                          {b.importedBy} · {formatDateTime(b.importedAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
           )}
         </div>
 

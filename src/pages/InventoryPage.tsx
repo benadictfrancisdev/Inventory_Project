@@ -928,26 +928,48 @@ export function InventoryPage() {
 
           {/* Table */}
           {paginatedProducts.length === 0 ? (
-            <div className="p-10 text-center">
-              <p className="text-sm font-medium text-[#173E48]">
-                No matching products found
-              </p>
-              <p className="text-xs text-[#71858A] mt-1">
-                Adjust your search or filters, or add a new product to the catalog.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setGlobalSearch('');
-                  setCategoryFilter('ALL');
-                  setWarehouseFilter('ALL');
-                  setStatusFilter('ALL');
-                }}
-                className="mt-3 px-3.5 py-1.5 text-xs font-medium rounded-lg border border-[#DCE6E9] text-[#0E6670] hover:bg-[#F3F8FA]"
-              >
-                Clear Filters
-              </button>
-            </div>
+            state.products.length === 0 ? (
+              <div className="p-10 text-center">
+                <p className="text-sm font-medium text-[#173E48]">
+                  No products in inventory yet
+                </p>
+                <p className="text-xs text-[#71858A] mt-1">
+                  Add your first product manually or import a product spreadsheet to get started.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingProduct(null);
+                    setProductModalOpen(true);
+                  }}
+                  className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Product</span>
+                </button>
+              </div>
+            ) : (
+              <div className="p-10 text-center">
+                <p className="text-sm font-medium text-[#173E48]">
+                  No matching products found
+                </p>
+                <p className="text-xs text-[#71858A] mt-1">
+                  Adjust your search or filters, or add a new product to the catalog.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGlobalSearch('');
+                    setCategoryFilter('ALL');
+                    setWarehouseFilter('ALL');
+                    setStatusFilter('ALL');
+                  }}
+                  className="mt-3 px-3.5 py-1.5 text-xs font-medium rounded-lg border border-[#DCE6E9] text-[#0E6670] hover:bg-[#F3F8FA]"
+                >
+                  Clear Filters
+                </button>
+              </div>
+            )
           ) : (
             <div className="max-h-[520px] overflow-auto ayksa-scroll">
               <table className="w-full text-sm">
@@ -1118,6 +1140,7 @@ export function InventoryPage() {
                 <AyksaSelect
                   value={lookupProduct?.id ?? ''}
                   onChange={(val) => setLookupProductId(val)}
+                  placeholder="No products available"
                   ariaLabel="Lookup product across warehouses"
                   className="w-full sm:w-[270px] xl:w-[310px]"
                   menuAlign="right"
@@ -1142,7 +1165,11 @@ export function InventoryPage() {
               </div>
             </div>
 
-            {lookupProduct && (
+            {!lookupProduct || state.warehouses.length === 0 ? (
+              <div className="py-6 text-center text-xs text-[#71858A] border border-dashed border-[#DCE6E9] rounded-lg bg-[#F3F8FA]/40">
+                Add products and at least one warehouse to look up stock balances across hubs.
+              </div>
+            ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {state.warehouses.map((wh) => {
                   const bal = getBalance(state, lookupProduct.id, wh.id);
@@ -1222,78 +1249,88 @@ export function InventoryPage() {
               </p>
             </div>
 
-            <div className="max-h-[520px] overflow-auto ayksa-scroll">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
-                  <tr>
-                    <th className="text-left px-4 py-3 font-semibold">Product</th>
-                    {visibleWarehouses.map((wh) => (
-                      <th key={wh.id} className="text-right px-4 py-3 font-semibold">
-                        <span className="block text-[#173E48]">{wh.name}</span>
-                        <span className="block font-normal text-[11px]">{wh.code}</span>
-                      </th>
-                    ))}
-                    <th className="text-right px-4 py-3 font-semibold">In Transit</th>
-                    <th className="text-right px-4 py-3 font-semibold">Total Physical</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
-                  {filteredWhProducts.map((product) => {
-                    const rowSum = visibleWarehouses.reduce((acc, wh) => {
-                      const bal = getBalance(state, product.id, wh.id);
-                      return acc + (bal?.physicalQuantity ?? 0);
-                    }, 0);
-                    const rowTransit = visibleWarehouses.reduce((acc, wh) => {
-                      const bal = getBalance(state, product.id, wh.id);
-                      return acc + (bal?.inTransitQuantity ?? 0);
-                    }, 0);
-                    return (
-                      <tr key={product.id} className="hover:bg-[#F3F8FA]/60">
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-3">
-                            <ProductThumb
-                              src={product.imageUrl}
-                              alt={product.name}
-                            />
-                            <div>
-                              <p className="font-semibold text-[#173E48]">
-                                {product.name}
-                              </p>
-                              <p className="text-xs text-[#71858A] font-mono-tabular">
-                                {product.sku}
-                              </p>
+            {visibleWarehouses.length === 0 || filteredWhProducts.length === 0 ? (
+              <div className="p-10 text-center text-xs text-[#71858A]">
+                {state.warehouses.length === 0
+                  ? 'No warehouses configured yet. Click "Add Warehouse" to create your first storage hub.'
+                  : state.products.length === 0
+                    ? 'No products in inventory yet. Add products to view hub-by-hub stock balances.'
+                    : 'No products match your search.'}
+              </div>
+            ) : (
+              <div className="max-h-[520px] overflow-auto ayksa-scroll">
+                <table className="w-full text-sm">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                    <tr>
+                      <th className="text-left px-4 py-3 font-semibold">Product</th>
+                      {visibleWarehouses.map((wh) => (
+                        <th key={wh.id} className="text-right px-4 py-3 font-semibold">
+                          <span className="block text-[#173E48]">{wh.name}</span>
+                          <span className="block font-normal text-[11px]">{wh.code}</span>
+                        </th>
+                      ))}
+                      <th className="text-right px-4 py-3 font-semibold">In Transit</th>
+                      <th className="text-right px-4 py-3 font-semibold">Total Physical</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
+                    {filteredWhProducts.map((product) => {
+                      const rowSum = visibleWarehouses.reduce((acc, wh) => {
+                        const bal = getBalance(state, product.id, wh.id);
+                        return acc + (bal?.physicalQuantity ?? 0);
+                      }, 0);
+                      const rowTransit = visibleWarehouses.reduce((acc, wh) => {
+                        const bal = getBalance(state, product.id, wh.id);
+                        return acc + (bal?.inTransitQuantity ?? 0);
+                      }, 0);
+                      return (
+                        <tr key={product.id} className="hover:bg-[#F3F8FA]/60">
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-3">
+                              <ProductThumb
+                                src={product.imageUrl}
+                                alt={product.name}
+                              />
+                              <div>
+                                <p className="font-semibold text-[#173E48]">
+                                  {product.name}
+                                </p>
+                                <p className="text-xs text-[#71858A] font-mono-tabular">
+                                  {product.sku}
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        {visibleWarehouses.map((wh) => {
-                          const bal = getBalance(state, product.id, wh.id);
-                          const phys = bal?.physicalQuantity ?? 0;
-                          const avail = getAvailableQuantity(bal);
-                          return (
-                            <td key={wh.id} className="px-4 py-3 text-right">
-                              <span className="font-semibold text-[#173E48]">
-                                {formatNumber(phys)}
-                              </span>
-                              {bal && bal.reservedQuantity > 0 && (
-                                <span className="block text-[11px] text-[#71858A]">
-                                  {formatNumber(avail)} avail
+                          </td>
+                          {visibleWarehouses.map((wh) => {
+                            const bal = getBalance(state, product.id, wh.id);
+                            const phys = bal?.physicalQuantity ?? 0;
+                            const avail = getAvailableQuantity(bal);
+                            return (
+                              <td key={wh.id} className="px-4 py-3 text-right">
+                                <span className="font-semibold text-[#173E48]">
+                                  {formatNumber(phys)}
                                 </span>
-                              )}
-                            </td>
-                          );
-                        })}
-                        <td className="px-4 py-3 text-right text-[#0E6670] font-medium">
-                          {formatNumber(rowTransit)}
-                        </td>
-                        <td className="px-4 py-3 text-right font-bold text-[#064B55]">
-                          {formatNumber(rowSum)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                                {bal && bal.reservedQuantity > 0 && (
+                                  <span className="block text-[11px] text-[#71858A]">
+                                    {formatNumber(avail)} avail
+                                  </span>
+                                )}
+                              </td>
+                            );
+                          })}
+                          <td className="px-4 py-3 text-right text-[#0E6670] font-medium">
+                            {formatNumber(rowTransit)}
+                          </td>
+                          <td className="px-4 py-3 text-right font-bold text-[#064B55]">
+                            {formatNumber(rowSum)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -2024,6 +2061,11 @@ export function InventoryPage() {
               </button>
             </div>
             <form onSubmit={handleMarketplaceSubmit} className="p-5 space-y-3.5 flex-1 min-h-0 overflow-y-auto ayksa-scroll">
+              {state.products.length === 0 && !mpEditingId && (
+                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                  Add at least one product in Product Inventory before creating a marketplace listing.
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-medium text-[#173E48] mb-1">
                   Product *
@@ -2035,11 +2077,15 @@ export function InventoryPage() {
                   disabled={Boolean(mpEditingId)}
                   className="w-full px-3 py-2 text-sm border border-[#DCE6E9] rounded-lg bg-white disabled:bg-[#F3F8FA]"
                 >
-                  {state.products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.sku} — {p.name}
-                    </option>
-                  ))}
+                  {state.products.length === 0 ? (
+                    <option value="">No products available</option>
+                  ) : (
+                    state.products.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.sku} — {p.name}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -2208,7 +2254,8 @@ export function InventoryPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0]"
+                  disabled={!mpProductId}
+                  className="px-4 py-2 text-sm font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Save Entry
                 </button>
@@ -2336,6 +2383,11 @@ export function InventoryPage() {
               </button>
             </div>
             <form onSubmit={handleAllocateSubmit} className="p-5 space-y-3.5 flex-1 min-h-0 overflow-y-auto ayksa-scroll">
+              {(marketplaceDefs.length === 0 || state.warehouses.length === 0 || state.products.length === 0) && (
+                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                  Ensure you have created at least one marketplace, warehouse, and product before allocating stock.
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-medium text-[#173E48] mb-1">
                   Target Marketplace / Store *
@@ -2350,11 +2402,15 @@ export function InventoryPage() {
                   }}
                   className="w-full px-3 py-2 text-sm border border-[#DCE6E9] rounded-lg bg-white"
                 >
-                  {marketplaceDefs.map((mkt) => (
-                    <option key={mkt.id} value={mkt.id}>
-                      {mkt.name}
-                    </option>
-                  ))}
+                  {marketplaceDefs.length === 0 ? (
+                    <option value="">No marketplaces created yet</option>
+                  ) : (
+                    marketplaceDefs.map((mkt) => (
+                      <option key={mkt.id} value={mkt.id}>
+                        {mkt.name}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 
@@ -2367,11 +2423,15 @@ export function InventoryPage() {
                   onChange={(e) => setAllocWarehouseId(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-[#DCE6E9] rounded-lg bg-white"
                 >
-                  {state.warehouses.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name} ({w.code})
-                    </option>
-                  ))}
+                  {state.warehouses.length === 0 ? (
+                    <option value="">No warehouses available</option>
+                  ) : (
+                    state.warehouses.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name} ({w.code})
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 
@@ -2384,11 +2444,15 @@ export function InventoryPage() {
                   onChange={(e) => setAllocProductId(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-[#DCE6E9] rounded-lg bg-white"
                 >
-                  {state.products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.sku} — {p.name}
-                    </option>
-                  ))}
+                  {state.products.length === 0 ? (
+                    <option value="">No products available</option>
+                  ) : (
+                    state.products.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.sku} — {p.name}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 
@@ -2449,7 +2513,8 @@ export function InventoryPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670]"
+                  disabled={!selectedAllocMarketplace || !allocWarehouseId || !allocProductId}
+                  className="px-4 py-2 text-sm font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Allocate Stock
                 </button>
@@ -2742,7 +2807,8 @@ export function InventoryPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0]"
+                  disabled={!poProductId || !poWarehouseId}
+                  className="px-4 py-2 text-sm font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Log PO Request
                 </button>

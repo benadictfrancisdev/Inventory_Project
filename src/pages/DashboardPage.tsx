@@ -347,48 +347,64 @@ export function DashboardPage() {
             </button>
           </div>
 
-          <div className="space-y-4 flex-1">
-            {warehouseDistribution.map((row) => (
-              <div
-                key={row.warehouse.id}
-                className="pb-4 border-b border-[#DCE6E9] last:border-b-0 last:pb-0"
-              >
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <div>
-                    <span className="font-semibold text-[#173E48]">
-                      {row.warehouse.name}
-                    </span>
-                    <span className="ml-2 text-xs text-[#71858A]">
-                      {row.warehouse.location}
+          <div className="space-y-4 flex-1 flex flex-col justify-center">
+            {warehouseDistribution.length === 0 ? (
+              <div className="py-10 text-center space-y-2.5">
+                <p className="text-xs text-[#71858A]">
+                  No warehouses configured yet.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('inventory', { inventoryTab: 'warehouses' })}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0] transition-colors"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Warehouse</span>
+                </button>
+              </div>
+            ) : (
+              warehouseDistribution.map((row) => (
+                <div
+                  key={row.warehouse.id}
+                  className="pb-4 border-b border-[#DCE6E9] last:border-b-0 last:pb-0"
+                >
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <div>
+                      <span className="font-semibold text-[#173E48]">
+                        {row.warehouse.name}
+                      </span>
+                      <span className="ml-2 text-xs text-[#71858A]">
+                        {row.warehouse.location}
+                      </span>
+                    </div>
+                    <span className="font-semibold text-[#173E48] tabular-nums">
+                      {formatNumber(row.physical)} units ({row.sharePct}%)
                     </span>
                   </div>
-                  <span className="font-semibold text-[#173E48] tabular-nums">
-                    {formatNumber(row.physical)} units ({row.sharePct}%)
-                  </span>
-                </div>
 
-                {/* Progress Bar */}
-                <div className="mt-2 h-2.5 w-full rounded-full bg-[#F3F8FA] overflow-hidden border border-[#DCE6E9]/60">
-                  <div
-                    className="h-full bg-[#0E6670] rounded-full transition-all"
-                    style={{ width: `${Math.min(100, row.sharePct)}%` }}
-                  />
-                </div>
+                  {/* Progress Bar */}
+                  <div className="mt-2 h-2.5 w-full rounded-full bg-[#F3F8FA] overflow-hidden border border-[#DCE6E9]/60">
+                    <div
+                      className="h-full bg-[#0E6670] rounded-full transition-all"
+                      style={{ width: `${Math.min(100, row.sharePct)}%` }}
+                    />
+                  </div>
 
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#71858A] tabular-nums">
-                  <span>Available: {formatNumber(row.available)}</span>
-                  <span>Reserved: {formatNumber(row.reserved)}</span>
-                  {row.inTransit > 0 && (
-                    <span className="text-[#0E6670] font-medium">
-                      In Transit: {formatNumber(row.inTransit)}
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#71858A] tabular-nums">
+                    <span>Available: {formatNumber(row.available)}</span>
+                    <span>Reserved: {formatNumber(row.reserved)}</span>
+                    {row.inTransit > 0 && (
+                      <span className="text-[#0E6670] font-medium">
+                        In Transit: {formatNumber(row.inTransit)}
+                      </span>
+                    )}
+                    <span className="ml-auto font-medium text-[#173E48]">
+                      Value: {formatINR(row.value)}
                     </span>
-                  )}
-                  <span className="ml-auto font-medium text-[#173E48]">
-                    Value: {formatINR(row.value)}
-                  </span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </section>
 

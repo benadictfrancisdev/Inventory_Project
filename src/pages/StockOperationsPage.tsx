@@ -180,6 +180,63 @@ export function StockOperationsPage() {
   const [retCondition, setRetCondition] = useState<'Resellable' | 'Damaged'>('Resellable');
   const [retNotes, setRetNotes] = useState('');
 
+  // Auto-select first warehouse / product once created from empty state
+  useEffect(() => {
+    if (state.warehouses.length > 0) {
+      const firstId = state.warehouses[0].id;
+      const secondId = state.warehouses[1]?.id ?? firstId;
+      if (!trfSourceId || !state.warehouses.some((w) => w.id === trfSourceId)) {
+        setTrfSourceId(firstId);
+      }
+      if (!trfDestId || !state.warehouses.some((w) => w.id === trfDestId)) {
+        setTrfDestId(secondId);
+      }
+      if (!adjWarehouseId || !state.warehouses.some((w) => w.id === adjWarehouseId)) {
+        setAdjWarehouseId(firstId);
+      }
+      if (!dspWarehouseId || !state.warehouses.some((w) => w.id === dspWarehouseId)) {
+        setDspWarehouseId(firstId);
+      }
+      if (!resWarehouseId || !state.warehouses.some((w) => w.id === resWarehouseId)) {
+        setResWarehouseId(firstId);
+      }
+      if (!retWarehouseId || !state.warehouses.some((w) => w.id === retWarehouseId)) {
+        setRetWarehouseId(firstId);
+      }
+    }
+  }, [
+    state.warehouses,
+    trfSourceId,
+    trfDestId,
+    adjWarehouseId,
+    dspWarehouseId,
+    resWarehouseId,
+    retWarehouseId,
+  ]);
+
+  useEffect(() => {
+    if (state.products.length > 0) {
+      const firstProdId = state.products[0].id;
+      if (!trfProductId || !state.products.some((p) => p.id === trfProductId)) {
+        setTrfProductId(firstProdId);
+      }
+      if (!adjProductId || !state.products.some((p) => p.id === adjProductId)) {
+        setAdjProductId(firstProdId);
+      }
+      if (!resProductId || !state.products.some((p) => p.id === resProductId)) {
+        setResProductId(firstProdId);
+      }
+      if (!retProductId || !state.products.some((p) => p.id === retProductId)) {
+        setRetProductId(firstProdId);
+      }
+      setDspRows((prev) =>
+        prev.some((r) => !r.productId)
+          ? prev.map((r) => (r.productId ? r : { ...r, productId: firstProdId }))
+          : prev
+      );
+    }
+  }, [state.products, trfProductId, adjProductId, resProductId, retProductId]);
+
   const handleRecordReturn = (e: React.FormEvent) => {
     e.preventDefault();
     const ok = recordReturn({
@@ -475,93 +532,99 @@ export function StockOperationsPage() {
                 Transfer History & Workflow
               </h3>
             </div>
-            <div className="max-h-[460px] overflow-auto ayksa-scroll">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
-                  <tr>
-                    <th className="text-left px-4 py-3 font-semibold">Transfer #</th>
-                    <th className="text-left px-3 py-3 font-semibold">Product</th>
-                    <th className="text-left px-3 py-3 font-semibold">Route</th>
-                    <th className="text-right px-3 py-3 font-semibold">Qty</th>
-                    <th className="text-right px-3 py-3 font-semibold">Value</th>
-                    <th className="text-left px-3 py-3 font-semibold">Status</th>
-                    <th className="text-right px-4 py-3 font-semibold">Next Step</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#DCE6E9]">
-                  {state.transfers.map((trf) => {
-                    const prod = state.products.find((p) => p.id === trf.productId);
-                    const src = state.warehouses.find(
-                      (w) => w.id === trf.sourceWarehouseId
-                    );
-                    const dst = state.warehouses.find(
-                      (w) => w.id === trf.destinationWarehouseId
-                    );
-                    return (
-                      <tr key={trf.id} className="hover:bg-[#F3F8FA]/60">
-                        <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
-                          {trf.transferNumber}
-                          <span className="block font-sans font-normal text-[11px] text-[#71858A]">
-                            {formatDate(trf.createdAt)}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3">
-                          <p className="font-medium text-[#173E48]">
-                            {prod?.name ?? '—'}
-                          </p>
-                          <p className="font-mono-tabular text-xs text-[#71858A]">
-                            {prod?.sku}
-                          </p>
-                        </td>
-                        <td className="px-3 py-3 text-xs text-[#173E48]">
-                          <span className="inline-flex items-center gap-1.5">
-                            <span>{src?.name}</span>
-                            <ArrowRight className="h-3.5 w-3.5 text-[#0E6670]" />
-                            <span>{dst?.name}</span>
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 text-right tabular-nums font-semibold">
-                          {formatNumber(trf.quantity)}
-                        </td>
-                        <td className="px-3 py-3 text-right tabular-nums text-xs">
-                          {formatINR(trf.quantity * trf.unitCostAtTransfer)}
-                        </td>
-                        <td className="px-3 py-3 whitespace-nowrap">
-                          <StatusIndicator status={trf.status} />
-                        </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          {trf.status === 'Created' && (
-                            <button
-                              type="button"
-                              onClick={() => dispatchTransfer(trf.id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670]"
-                            >
-                              <Truck className="h-3.5 w-3.5" />
-                              <span>Dispatch Transfer</span>
-                            </button>
-                          )}
-                          {trf.status === 'In Transit' && (
-                            <button
-                              type="button"
-                              onClick={() => receiveTransfer(trf.id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0]"
-                            >
-                              <Check className="h-3.5 w-3.5" />
-                              <span>Confirm Receipt</span>
-                            </button>
-                          )}
-                          {trf.status === 'Completed' && (
-                            <span className="text-xs text-[#71858A]">
-                              Received by {trf.receivedBy}
+            {state.transfers.length === 0 ? (
+              <div className="p-10 text-center text-xs text-[#71858A]">
+                No stock transfers created yet. Use the form above to move inventory between warehouses.
+              </div>
+            ) : (
+              <div className="max-h-[460px] overflow-auto ayksa-scroll">
+                <table className="w-full text-sm">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                    <tr>
+                      <th className="text-left px-4 py-3 font-semibold">Transfer #</th>
+                      <th className="text-left px-3 py-3 font-semibold">Product</th>
+                      <th className="text-left px-3 py-3 font-semibold">Route</th>
+                      <th className="text-right px-3 py-3 font-semibold">Qty</th>
+                      <th className="text-right px-3 py-3 font-semibold">Value</th>
+                      <th className="text-left px-3 py-3 font-semibold">Status</th>
+                      <th className="text-right px-4 py-3 font-semibold">Next Step</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#DCE6E9]">
+                    {state.transfers.map((trf) => {
+                      const prod = state.products.find((p) => p.id === trf.productId);
+                      const src = state.warehouses.find(
+                        (w) => w.id === trf.sourceWarehouseId
+                      );
+                      const dst = state.warehouses.find(
+                        (w) => w.id === trf.destinationWarehouseId
+                      );
+                      return (
+                        <tr key={trf.id} className="hover:bg-[#F3F8FA]/60">
+                          <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
+                            {trf.transferNumber}
+                            <span className="block font-sans font-normal text-[11px] text-[#71858A]">
+                              {formatDate(trf.createdAt)}
                             </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          </td>
+                          <td className="px-3 py-3">
+                            <p className="font-medium text-[#173E48]">
+                              {prod?.name ?? '—'}
+                            </p>
+                            <p className="font-mono-tabular text-xs text-[#71858A]">
+                              {prod?.sku}
+                            </p>
+                          </td>
+                          <td className="px-3 py-3 text-xs text-[#173E48]">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span>{src?.name}</span>
+                              <ArrowRight className="h-3.5 w-3.5 text-[#0E6670]" />
+                              <span>{dst?.name}</span>
+                            </span>
+                          </td>
+                          <td className="px-3 py-3 text-right tabular-nums font-semibold">
+                            {formatNumber(trf.quantity)}
+                          </td>
+                          <td className="px-3 py-3 text-right tabular-nums text-xs">
+                            {formatINR(trf.quantity * trf.unitCostAtTransfer)}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap">
+                            <StatusIndicator status={trf.status} />
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            {trf.status === 'Created' && (
+                              <button
+                                type="button"
+                                onClick={() => dispatchTransfer(trf.id)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670]"
+                              >
+                                <Truck className="h-3.5 w-3.5" />
+                                <span>Dispatch Transfer</span>
+                              </button>
+                            )}
+                            {trf.status === 'In Transit' && (
+                              <button
+                                type="button"
+                                onClick={() => receiveTransfer(trf.id)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0]"
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                                <span>Confirm Receipt</span>
+                              </button>
+                            )}
+                            {trf.status === 'Completed' && (
+                              <span className="text-xs text-[#71858A]">
+                                Received by {trf.receivedBy}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -748,127 +811,133 @@ export function StockOperationsPage() {
                 Stock Adjustments & Approval Register
               </h3>
             </div>
-            <div className="max-h-[460px] overflow-auto ayksa-scroll">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
-                  <tr>
-                    <th className="text-left px-4 py-3 font-semibold">Adjustment #</th>
-                    <th className="text-left px-3 py-3 font-semibold">Product</th>
-                    <th className="text-left px-3 py-3 font-semibold">Warehouse</th>
-                    <th className="text-right px-3 py-3 font-semibold">Change</th>
-                    <th className="text-left px-3 py-3 font-semibold">Reason & Creator</th>
-                    <th className="text-left px-3 py-3 font-semibold">Status</th>
-                    <th className="text-right px-4 py-3 font-semibold">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#DCE6E9]">
-                  {state.adjustments.map((adj) => {
-                    const prod = state.products.find((p) => p.id === adj.productId);
-                    const wh = state.warehouses.find((w) => w.id === adj.warehouseId);
-                    const isCreator = adj.createdById === currentUser.id;
-                    const canApproveHere =
-                      adj.status === 'Pending Approval' &&
-                      currentUser.canApproveAdjustments &&
-                      !isCreator;
+            {state.adjustments.length === 0 ? (
+              <div className="p-10 text-center text-xs text-[#71858A]">
+                No stock adjustments logged yet. Create an adjustment request above when needed.
+              </div>
+            ) : (
+              <div className="max-h-[460px] overflow-auto ayksa-scroll">
+                <table className="w-full text-sm">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                    <tr>
+                      <th className="text-left px-4 py-3 font-semibold">Adjustment #</th>
+                      <th className="text-left px-3 py-3 font-semibold">Product</th>
+                      <th className="text-left px-3 py-3 font-semibold">Warehouse</th>
+                      <th className="text-right px-3 py-3 font-semibold">Change</th>
+                      <th className="text-left px-3 py-3 font-semibold">Reason & Creator</th>
+                      <th className="text-left px-3 py-3 font-semibold">Status</th>
+                      <th className="text-right px-4 py-3 font-semibold">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#DCE6E9]">
+                    {state.adjustments.map((adj) => {
+                      const prod = state.products.find((p) => p.id === adj.productId);
+                      const wh = state.warehouses.find((w) => w.id === adj.warehouseId);
+                      const isCreator = adj.createdById === currentUser.id;
+                      const canApproveHere =
+                        adj.status === 'Pending Approval' &&
+                        currentUser.canApproveAdjustments &&
+                        !isCreator;
 
-                    return (
-                      <tr key={adj.id} className="hover:bg-[#F3F8FA]/60">
-                        <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
-                          {adj.adjustmentNumber}
-                          <span className="block font-sans font-normal text-[11px] text-[#71858A]">
-                            {formatDate(adj.createdAt)}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3">
-                          <p className="font-medium text-[#173E48]">{prod?.name}</p>
-                          <p className="font-mono-tabular text-xs text-[#71858A]">
-                            {prod?.sku}
-                          </p>
-                        </td>
-                        <td className="px-3 py-3 text-xs text-[#71858A]">
-                          {wh?.name}
-                        </td>
-                        <td
-                          className={`px-3 py-3 text-right tabular-nums font-bold ${
-                            adj.adjustmentType === 'Increase'
-                              ? 'text-emerald-700'
-                              : 'text-red-700'
-                          }`}
-                        >
-                          {adj.adjustmentType === 'Increase' ? '+' : '-'}
-                          {formatNumber(adj.quantity)}
-                        </td>
-                        <td className="px-3 py-3 text-xs">
-                          <p className="font-medium text-[#173E48]">{adj.reason}</p>
-                          <p className="text-[#71858A]">By {adj.createdByName}</p>
-                          {adj.linkedDiscrepancyId && (
-                            <span className="inline-block mt-0.5 text-[11px] font-medium text-[#0E6670]">
-                              Linked to Reconciliation
+                      return (
+                        <tr key={adj.id} className="hover:bg-[#F3F8FA]/60">
+                          <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
+                            {adj.adjustmentNumber}
+                            <span className="block font-sans font-normal text-[11px] text-[#71858A]">
+                              {formatDate(adj.createdAt)}
                             </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-3 whitespace-nowrap">
-                          <StatusIndicator status={adj.status} />
-                          {adj.approvedByName && (
-                            <span className="block text-[11px] text-[#71858A] mt-0.5">
-                              By {adj.approvedByName}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          {adj.status === 'Created' && (
-                            <button
-                              type="button"
-                              onClick={() => submitAdjustment(adj.id)}
-                              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670]"
-                            >
-                              Submit for Approval
-                            </button>
-                          )}
-                          {adj.status === 'Pending Approval' && (
-                            <div className="inline-flex items-center gap-1.5">
-                              {canApproveHere ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => decideAdjustment(adj.id, 'Approved')}
-                                    className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0]"
-                                  >
-                                    Approve
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setRejectModal({
-                                        open: true,
-                                        adjustmentId: adj.id,
-                                        reason: '',
-                                      })
-                                    }
-                                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-700 hover:bg-red-50"
-                                  >
-                                    Reject
-                                  </button>
-                                </>
-                              ) : (
-                                <span className="text-[11px] text-[#71858A]">
-                                  {isCreator
-                                    ? 'Creator cannot self-approve'
-                                    : 'Approver role required'}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                          {(adj.status === 'Approved' || adj.status === 'Rejected') && (
-                            <span className="text-xs text-[#71858A]">Finalized</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          </td>
+                          <td className="px-3 py-3">
+                            <p className="font-medium text-[#173E48]">{prod?.name}</p>
+                            <p className="font-mono-tabular text-xs text-[#71858A]">
+                              {prod?.sku}
+                            </p>
+                          </td>
+                          <td className="px-3 py-3 text-xs text-[#71858A]">
+                            {wh?.name}
+                          </td>
+                          <td
+                            className={`px-3 py-3 text-right tabular-nums font-bold ${
+                              adj.adjustmentType === 'Increase'
+                                ? 'text-emerald-700'
+                                : 'text-red-700'
+                            }`}
+                          >
+                            {adj.adjustmentType === 'Increase' ? '+' : '-'}
+                            {formatNumber(adj.quantity)}
+                          </td>
+                          <td className="px-3 py-3 text-xs">
+                            <p className="font-medium text-[#173E48]">{adj.reason}</p>
+                            <p className="text-[#71858A]">By {adj.createdByName}</p>
+                            {adj.linkedDiscrepancyId && (
+                              <span className="inline-block mt-0.5 text-[11px] font-medium text-[#0E6670]">
+                                Linked to Reconciliation
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap">
+                            <StatusIndicator status={adj.status} />
+                            {adj.approvedByName && (
+                              <span className="block text-[11px] text-[#71858A] mt-0.5">
+                                By {adj.approvedByName}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            {adj.status === 'Created' && (
+                              <button
+                                type="button"
+                                onClick={() => submitAdjustment(adj.id)}
+                                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670]"
+                              >
+                                Submit for Approval
+                              </button>
+                            )}
+                            {adj.status === 'Pending Approval' && (
+                              <div className="inline-flex items-center gap-1.5">
+                                {canApproveHere ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => decideAdjustment(adj.id, 'Approved')}
+                                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0]"
+                                    >
+                                      Approve
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setRejectModal({
+                                          open: true,
+                                          adjustmentId: adj.id,
+                                          reason: '',
+                                        })
+                                      }
+                                      className="px-3 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-700 hover:bg-red-50"
+                                    >
+                                      Reject
+                                    </button>
+                                  </>
+                                ) : (
+                                  <span className="text-[11px] text-[#71858A]">
+                                    {isCreator
+                                      ? 'Creator cannot self-approve'
+                                      : 'Approver role required'}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            {(adj.status === 'Approved' || adj.status === 'Rejected') && (
+                              <span className="text-xs text-[#71858A]">Finalized</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -1290,54 +1359,60 @@ export function StockOperationsPage() {
             <div className="px-5 py-4 border-b border-[#DCE6E9]">
               <h3 className="text-sm font-semibold text-[#173E48]">Dispatch Register</h3>
             </div>
-            <div className="max-h-[460px] overflow-auto ayksa-scroll">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
-                  <tr>
-                    <th className="text-left px-4 py-3 font-semibold">Dispatch #</th>
-                    <th className="text-left px-3 py-3 font-semibold">Date</th>
-                    <th className="text-left px-3 py-3 font-semibold">Order Ref</th>
-                    <th className="text-left px-3 py-3 font-semibold">
-                      Customer / Channel
-                    </th>
-                    <th className="text-left px-3 py-3 font-semibold">Warehouse</th>
-                    <th className="text-right px-3 py-3 font-semibold">Total Units</th>
-                    <th className="text-left px-4 py-3 font-semibold">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#DCE6E9]">
-                  {state.dispatches.map((dsp) => {
-                    const wh = state.warehouses.find((w) => w.id === dsp.warehouseId);
-                    const totalQty = dsp.items.reduce((a, b) => a + b.quantity, 0);
-                    return (
-                      <tr key={dsp.id} className="hover:bg-[#F3F8FA]/60">
-                        <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
-                          {dsp.dispatchNumber}
-                        </td>
-                        <td className="px-3 py-3 text-xs text-[#71858A]">
-                          {formatDate(dsp.dispatchDate)}
-                        </td>
-                        <td className="px-3 py-3 font-mono-tabular text-xs">
-                          {dsp.orderReference}
-                        </td>
-                        <td className="px-3 py-3 font-medium text-[#173E48]">
-                          {dsp.customerOrMarketplace}
-                        </td>
-                        <td className="px-3 py-3 text-xs text-[#71858A]">
-                          {wh?.name}
-                        </td>
-                        <td className="px-3 py-3 text-right tabular-nums font-semibold">
-                          {formatNumber(totalQty)}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <StatusIndicator status={dsp.status} />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            {state.dispatches.length === 0 ? (
+              <div className="p-10 text-center text-xs text-[#71858A]">
+                No dispatches recorded yet. Use the dispatch form above to ship stock from a warehouse.
+              </div>
+            ) : (
+              <div className="max-h-[460px] overflow-auto ayksa-scroll">
+                <table className="w-full text-sm">
+                  <thead className="sticky top-0 z-10 bg-[#F3F8FA] border-b border-[#DCE6E9] text-xs text-[#71858A]">
+                    <tr>
+                      <th className="text-left px-4 py-3 font-semibold">Dispatch #</th>
+                      <th className="text-left px-3 py-3 font-semibold">Date</th>
+                      <th className="text-left px-3 py-3 font-semibold">Order Ref</th>
+                      <th className="text-left px-3 py-3 font-semibold">
+                        Customer / Channel
+                      </th>
+                      <th className="text-left px-3 py-3 font-semibold">Warehouse</th>
+                      <th className="text-right px-3 py-3 font-semibold">Total Units</th>
+                      <th className="text-left px-4 py-3 font-semibold">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#DCE6E9]">
+                    {state.dispatches.map((dsp) => {
+                      const wh = state.warehouses.find((w) => w.id === dsp.warehouseId);
+                      const totalQty = dsp.items.reduce((a, b) => a + b.quantity, 0);
+                      return (
+                        <tr key={dsp.id} className="hover:bg-[#F3F8FA]/60">
+                          <td className="px-4 py-3 font-mono-tabular text-xs font-semibold text-[#064B55]">
+                            {dsp.dispatchNumber}
+                          </td>
+                          <td className="px-3 py-3 text-xs text-[#71858A]">
+                            {formatDate(dsp.dispatchDate)}
+                          </td>
+                          <td className="px-3 py-3 font-mono-tabular text-xs">
+                            {dsp.orderReference}
+                          </td>
+                          <td className="px-3 py-3 font-medium text-[#173E48]">
+                            {dsp.customerOrMarketplace}
+                          </td>
+                          <td className="px-3 py-3 text-xs text-[#71858A]">
+                            {wh?.name}
+                          </td>
+                          <td className="px-3 py-3 text-right tabular-nums font-semibold">
+                            {formatNumber(totalQty)}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <StatusIndicator status={dsp.status} />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
 
           {/* Returned & Damaged Stock Recording */}

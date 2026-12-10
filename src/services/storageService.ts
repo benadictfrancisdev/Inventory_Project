@@ -1,13 +1,8 @@
-import {
-  createInitialDemoState,
-  DEFAULT_TENANT_ID,
-  PRODUCT_IMAGE_E01,
-  PRODUCT_IMAGE_E02,
-  PRODUCT_IMAGE_E03,
-} from '../data/demoData';
+import { createInitialDemoState, DEFAULT_TENANT_ID } from '../data/demoData';
 import { InventoryState } from '../types/inventory';
 
-const STORAGE_KEY = 'ayksa_inventory_state_v1';
+const LEGACY_STORAGE_KEY = 'ayksa_inventory_state_v1';
+const STORAGE_KEY = 'ayksa_inventory_state_v2';
 
 /**
  * Clean service abstraction layer.
@@ -20,134 +15,48 @@ export interface IInventoryRepository {
   resetDemoState(): InventoryState;
 }
 
-function migrateLegacyState(parsed: InventoryState): InventoryState {
+function normalizeState(parsed: InventoryState): InventoryState {
   const initial = createInitialDemoState();
-  const photoById: Record<string, string> = {
-    'prod-e01': PRODUCT_IMAGE_E01,
-    'prod-e02': PRODUCT_IMAGE_E02,
-    'prod-e03': PRODUCT_IMAGE_E03,
-  };
-
-  const migratedProducts = parsed.products.map((p) => {
-    const refPhoto = photoById[p.id];
-    const shouldUpgradeSvg = p.imageUrl.startsWith('data:image/svg+xml') && refPhoto;
-    const demoProd = initial.products.find((d) => d.id === p.id);
-    return {
-      ...p,
-      tenantId: p.tenantId || DEFAULT_TENANT_ID,
-      imageUrl: shouldUpgradeSvg ? refPhoto : p.imageUrl,
-      imageHistory: Array.isArray(p.imageHistory) ? p.imageHistory : [],
-      colour: p.colour ?? demoProd?.colour,
-      variant: p.variant ?? demoProd?.variant,
-    };
-  });
-
-  const migratedWarehouses = parsed.warehouses.map((w) => {
-    if (w.id === 'wh-main' && w.name === 'Main Warehouse') {
-      return { ...w, name: 'Tunez Main Warehouse', tenantId: w.tenantId || DEFAULT_TENANT_ID };
-    }
-    if (w.id === 'wh-chennai' && w.name === 'Chennai Warehouse') {
-      return { ...w, name: 'Tunez Chennai Warehouse', tenantId: w.tenantId || DEFAULT_TENANT_ID };
-    }
-    return { ...w, tenantId: w.tenantId || DEFAULT_TENANT_ID };
-  });
-
-  const migratedMarketplaceStocks = (parsed.marketplaceStocks || []).map((m) => {
-    const demoMp = initial.marketplaceStocks.find((d) => d.id === m.id);
-    return {
-      ...m,
-      tenantId: m.tenantId || DEFAULT_TENANT_ID,
-      marketplaceWarehouse:
-        m.marketplaceWarehouse ??
-        demoMp?.marketplaceWarehouse ??
-        (m.marketplace === 'Flipkart'
-          ? 'Flipkart FBF Hub'
-          : m.marketplace === 'Amazon'
-            ? 'Amazon FBA Hub'
-            : m.marketplace === 'Tunez Shop'
-              ? 'Tunez D2C Online Fulfilment'
-              : m.marketplace === 'Ayksa Purchase Orders'
-                ? 'Ayksa B2B PO Fulfilment Gateway'
-                : 'Partner Hub'),
-      reconciliationStatus:
-        m.reconciliationStatus ?? demoMp?.reconciliationStatus ?? 'Matched',
-      marketplaceReportedQty: m.marketplaceReportedQty ?? demoMp?.marketplaceReportedQty,
-    };
-  });
-
-  const hasTunezShopStock = migratedMarketplaceStocks.some(
-    (m) => m.marketplace === 'Tunez Shop'
-  );
-  const withTunezShopStocks = hasTunezShopStock
-    ? migratedMarketplaceStocks
-    : [
-        ...migratedMarketplaceStocks,
-        ...initial.marketplaceStocks.filter((m) => m.marketplace === 'Tunez Shop'),
-      ];
-
-  const hasAyksaPoStock = withTunezShopStocks.some(
-    (m) => m.marketplace === 'Ayksa Purchase Orders'
-  );
-  const finalMarketplaceStocks = hasAyksaPoStock
-    ? withTunezShopStocks
-    : [
-        ...withTunezShopStocks,
-        ...initial.marketplaceStocks.filter(
-          (m) => m.marketplace === 'Ayksa Purchase Orders'
-        ),
-      ];
-
-  const existingMarketplaces =
-    Array.isArray(parsed.marketplaces) && parsed.marketplaces.length > 0
-      ? parsed.marketplaces
-      : initial.marketplaces;
-
-  const hasAyksaPoMarketplace = existingMarketplaces.some(
-    (m) =>
-      m.channelType === 'Ayksa Purchase Orders' ||
-      m.id === 'mkt-ayksa-po'
-  );
-  const finalMarketplaces = hasAyksaPoMarketplace
-    ? existingMarketplaces
-    : [
-        ...existingMarketplaces,
-        ...initial.marketplaces.filter(
-          (m) => m.channelType === 'Ayksa Purchase Orders'
-        ),
-      ];
-
   return {
-    ...parsed,
     tenantId: parsed.tenantId || DEFAULT_TENANT_ID,
-    products: migratedProducts,
-    warehouses: migratedWarehouses,
-    marketplaces: finalMarketplaces,
-    marketplaceStocks: finalMarketplaceStocks,
-    ayksaPurchaseOrders:
-      Array.isArray(parsed.ayksaPurchaseOrders) && parsed.ayksaPurchaseOrders.length > 0
-        ? parsed.ayksaPurchaseOrders
-        : initial.ayksaPurchaseOrders,
+    currentUserId: parsed.currentUserId || initial.currentUserId,
+    lastUpdated: parsed.lastUpdated || initial.lastUpdated,
+    lastMarketplaceSyncAt: parsed.lastMarketplaceSyncAt,
+    products: Array.isArray(parsed.products) ? parsed.products : [],
+    warehouses: Array.isArray(parsed.warehouses) ? parsed.warehouses : [],
+    marketplaces: Array.isArray(parsed.marketplaces) ? parsed.marketplaces : [],
+    stockBalances: Array.isArray(parsed.stockBalances) ? parsed.stockBalances : [],
+    marketplaceStocks: Array.isArray(parsed.marketplaceStocks)
+      ? parsed.marketplaceStocks
+      : [],
+    ayksaPurchaseOrders: Array.isArray(parsed.ayksaPurchaseOrders)
+      ? parsed.ayksaPurchaseOrders
+      : [],
+    grns: Array.isArray(parsed.grns) ? parsed.grns : [],
+    transfers: Array.isArray(parsed.transfers) ? parsed.transfers : [],
+    adjustments: Array.isArray(parsed.adjustments) ? parsed.adjustments : [],
     orderReservations: Array.isArray(parsed.orderReservations)
       ? parsed.orderReservations
-      : initial.orderReservations,
-    returns: Array.isArray(parsed.returns) ? parsed.returns : initial.returns,
+      : [],
+    dispatches: Array.isArray(parsed.dispatches) ? parsed.dispatches : [],
+    returns: Array.isArray(parsed.returns) ? parsed.returns : [],
+    movements: Array.isArray(parsed.movements) ? parsed.movements : [],
     reconciliationSessions: Array.isArray(parsed.reconciliationSessions)
       ? parsed.reconciliationSessions
-      : initial.reconciliationSessions,
+      : [],
     reconciliationDiscrepancies: Array.isArray(parsed.reconciliationDiscrepancies)
       ? parsed.reconciliationDiscrepancies
-      : initial.reconciliationDiscrepancies,
+      : [],
     excelImportBatches: Array.isArray(parsed.excelImportBatches)
       ? parsed.excelImportBatches
-      : initial.excelImportBatches,
-    lastMarketplaceSyncAt: parsed.lastMarketplaceSyncAt ?? initial.lastMarketplaceSyncAt,
-    currentUserId: parsed.currentUserId || initial.currentUserId,
+      : [],
   };
 }
 
 class LocalStorageInventoryRepository implements IInventoryRepository {
   loadState(): InventoryState {
     try {
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         const initial = createInitialDemoState();
@@ -160,10 +69,9 @@ class LocalStorageInventoryRepository implements IInventoryRepository {
         this.saveState(fallback);
         return fallback;
       }
-      return migrateLegacyState(parsed);
+      return normalizeState(parsed);
     } catch {
-      const fallback = createInitialDemoState();
-      return fallback;
+      return createInitialDemoState();
     }
   }
 
@@ -183,3 +91,4 @@ class LocalStorageInventoryRepository implements IInventoryRepository {
 }
 
 export const inventoryRepository: IInventoryRepository = new LocalStorageInventoryRepository();
+
