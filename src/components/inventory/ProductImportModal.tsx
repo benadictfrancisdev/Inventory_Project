@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
   AlertCircle,
@@ -78,12 +78,23 @@ export function ProductImportModal({ open, onClose }: ProductImportModalProps) {
 
   const [tab, setTab] = useState<'wizard' | 'history'>('wizard');
   const [importType, setImportType] = useState<ImportFormatType>('Manufacturer Catalogue');
+  const [quantityMode, setQuantityMode] = useState<'Expected' | 'Physical'>('Expected');
+  const [targetWarehouseId, setTargetWarehouseId] = useState(state.warehouses[0]?.id ?? '');
   const [fileName, setFileName] = useState<string | null>(null);
   const [headers, setHeaders] = useState<string[]>([]);
   const [rawRows, setRawRows] = useState<Record<string, unknown>[]>([]);
   const [columnMap, setColumnMap] = useState<Record<TargetField, string>>({} as Record<TargetField, string>);
   const [hasEmbeddedImages, setHasEmbeddedImages] = useState(false);
   const [rowResolutions, setRowResolutions] = useState<Record<number, RowResolutionState>>({});
+
+  useEffect(() => {
+    if (
+      (!targetWarehouseId || !state.warehouses.some((w) => w.id === targetWarehouseId)) &&
+      state.warehouses.length > 0
+    ) {
+      setTargetWarehouseId(state.warehouses[0].id);
+    }
+  }, [targetWarehouseId, state.warehouses]);
 
   const resetWizard = () => {
     setFileName(null);
@@ -400,6 +411,8 @@ export function ProductImportModal({ open, onClose }: ProductImportModalProps) {
     const batch = importCatalogueBatch({
       fileName,
       importType,
+      quantityMode,
+      warehouseId: quantityMode === 'Physical' ? targetWarehouseId : undefined,
       rows: payloadRows,
     });
 
@@ -604,6 +617,46 @@ export function ProductImportModal({ open, onClose }: ProductImportModalProps) {
                           </select>
                         </div>
                       ))}
+                    </div>
+
+                    <div className="pt-3 border-t border-[#DCE6E9] grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-medium text-[#173E48] mb-1">
+                          Post Imported Qty As
+                        </label>
+                        <select
+                          value={quantityMode}
+                          onChange={(e) =>
+                            setQuantityMode(e.target.value as 'Expected' | 'Physical')
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs border border-[#DCE6E9] rounded-lg bg-white"
+                        >
+                          <option value="Expected">Expected Stock (Pending GRN)</option>
+                          <option value="Physical">Physical Opening Stock (Into Warehouse)</option>
+                        </select>
+                      </div>
+                      {quantityMode === 'Physical' && (
+                        <div>
+                          <label className="block text-[11px] font-medium text-[#173E48] mb-1">
+                            Allocate Opening Stock to Warehouse
+                          </label>
+                          <select
+                            value={targetWarehouseId}
+                            onChange={(e) => setTargetWarehouseId(e.target.value)}
+                            className="w-full px-2.5 py-1.5 text-xs border border-[#DCE6E9] rounded-lg bg-white"
+                          >
+                            {state.warehouses.length === 0 ? (
+                              <option value="">No warehouses created yet</option>
+                            ) : (
+                              state.warehouses.map((w) => (
+                                <option key={w.id} value={w.id}>
+                                  {w.name} ({w.code})
+                                </option>
+                              ))
+                            )}
+                          </select>
+                        </div>
+                      )}
                     </div>
                   </div>
 

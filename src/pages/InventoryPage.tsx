@@ -1028,10 +1028,23 @@ export function InventoryPage() {
                               {s.product.specs ? ` · ${s.product.specs}` : ''}
                             </p>
                             {(s.product.expectedQuantity ?? 0) > 0 && (
-                              <p className="text-[11px] text-[#0E6670] font-medium tabular-nums">
-                                Expected (Pending GRN):{' '}
-                                {formatNumber(s.product.expectedQuantity ?? 0)}
-                              </p>
+                              <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                                <p className="text-[11px] text-[#0E6670] font-medium tabular-nums">
+                                  Expected (Pending GRN):{' '}
+                                  {formatNumber(s.product.expectedQuantity ?? 0)}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    navigateTo('stock-inward', {
+                                      inwardProductId: s.product.id,
+                                    })
+                                  }
+                                  className="text-[11px] font-semibold text-[#064B55] underline hover:text-[#0E6670]"
+                                >
+                                  Receive into Warehouse →
+                                </button>
+                              </div>
                             )}
                           </div>
                         </div>

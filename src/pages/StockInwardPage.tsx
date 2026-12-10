@@ -52,6 +52,9 @@ export function StockInwardPage() {
   const {
     state,
     currentUser,
+    pendingInwardProductId,
+    clearPendingInwardProductId,
+    createWarehouse,
     saveDraftGRN,
     confirmGRNById,
     saveAndConfirmGRN,
@@ -97,11 +100,39 @@ export function StockInwardPage() {
   const [parsedRows, setParsedRows] = useState<ParsedExcelRow[]>([]);
   const [confirmImportOpen, setConfirmImportOpen] = useState(false);
 
+  // Inline quick warehouse creation when empty
+  const [quickWhName, setQuickWhName] = useState('');
+  const [quickWhCode, setQuickWhCode] = useState('');
+  const [quickWhLocation, setQuickWhLocation] = useState('');
+
   useEffect(() => {
     if ((!warehouseId || !state.warehouses.some((w) => w.id === warehouseId)) && state.warehouses.length > 0) {
       setWarehouseId(state.warehouses[0].id);
     }
   }, [warehouseId, state.warehouses]);
+
+  useEffect(() => {
+    if (!pendingInwardProductId) return;
+    const prod = state.products.find((p) => p.id === pendingInwardProductId);
+    if (prod) {
+      setMode('form');
+      setEditingGrnId(undefined);
+      setRows([
+        {
+          key: `row-inw-${Date.now()}`,
+          productId: prod.id,
+          batchNumber: `BATCH-${new Date().toISOString().slice(2, 7).replace('-', '')}-01`,
+          receivedQuantity: String(
+            prod.expectedQuantity && prod.expectedQuantity > 0
+              ? prod.expectedQuantity
+              : 25
+          ),
+          unitCost: String(prod.averageCost),
+        },
+      ]);
+    }
+    clearPendingInwardProductId();
+  }, [pendingInwardProductId, state.products, clearPendingInwardProductId]);
 
   useEffect(() => {
     if (state.products.length === 0) return;
@@ -602,14 +633,68 @@ export function StockInwardPage() {
                 onChange={(e) => setWarehouseId(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-[#DCE6E9] rounded-lg bg-white focus:outline-none focus:border-[#0E6670]"
               >
-                {state.warehouses.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name} ({w.code})
-                  </option>
-                ))}
+                {state.warehouses.length === 0 ? (
+                  <option value="">No warehouses created yet</option>
+                ) : (
+                  state.warehouses.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name} ({w.code})
+                    </option>
+                  ))
+                )}
               </select>
             </div>
           </div>
+
+          {state.warehouses.length === 0 && (
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
+              <p className="text-xs font-semibold text-amber-900">
+                Create a destination warehouse before confirming this GRN
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <input
+                  type="text"
+                  value={quickWhName}
+                  onChange={(e) => setQuickWhName(e.target.value)}
+                  placeholder="Warehouse Name (e.g., Main Hub)"
+                  className="px-3 py-1.5 text-xs border border-amber-300 rounded-lg bg-white"
+                />
+                <input
+                  type="text"
+                  value={quickWhCode}
+                  onChange={(e) => setQuickWhCode(e.target.value.toUpperCase())}
+                  placeholder="Code (e.g., WH-01)"
+                  className="px-3 py-1.5 text-xs font-mono-tabular border border-amber-300 rounded-lg bg-white"
+                />
+                <input
+                  type="text"
+                  value={quickWhLocation}
+                  onChange={(e) => setQuickWhLocation(e.target.value)}
+                  placeholder="Location (e.g., Bengaluru)"
+                  className="px-3 py-1.5 text-xs border border-amber-300 rounded-lg bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const created = createWarehouse({
+                      name: quickWhName,
+                      code: quickWhCode,
+                      location: quickWhLocation,
+                    });
+                    if (created) {
+                      setQuickWhName('');
+                      setQuickWhCode('');
+                      setQuickWhLocation('');
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Warehouse</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Product Line Items */}
           <div className="space-y-3">

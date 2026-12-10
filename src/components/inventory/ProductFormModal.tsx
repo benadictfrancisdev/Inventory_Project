@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { ArrowLeftRight, Building2, PackagePlus, Plus, X } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import {
   PRODUCT_IMAGE_E01,
@@ -7,7 +7,9 @@ import {
   PRODUCT_IMAGE_E03,
   PRODUCT_IMAGE_NECKBAND,
 } from '../../data/demoData';
+import { getProductStockSummary } from '../../services/stockEngine';
 import { Product } from '../../types/inventory';
+import { formatNumber } from '../../utils/formatters';
 import { GENERIC_PRODUCT_IMAGE } from '../../utils/productVisuals';
 import { ProductThumb } from '../ui/ProductThumb';
 
@@ -38,7 +40,7 @@ export function ProductFormModal({
   onClose,
   onSave,
 }: ProductFormModalProps) {
-  const { state, currentUser } = useInventory();
+  const { state, currentUser, createWarehouse, navigateTo } = useInventory();
 
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
@@ -58,17 +60,27 @@ export function ProductFormModal({
   // PRD 5.1 Catalogue Quantity Handling
   const [catalogueQty, setCatalogueQty] = useState('0');
   const [catalogueQtyType, setCatalogueQtyType] = useState<'Expected' | 'Physical'>(
-    'Expected'
+    'Physical'
   );
   const [openingWarehouseId, setOpeningWarehouseId] = useState(
     state.warehouses[0]?.id ?? ''
   );
+
+  // Inline quick warehouse creation when setting Physical opening stock
+  const [showQuickWh, setShowQuickWh] = useState(false);
+  const [quickWhName, setQuickWhName] = useState('');
+  const [quickWhCode, setQuickWhCode] = useState('');
+  const [quickWhLocation, setQuickWhLocation] = useState('');
 
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setShowQuickWh(false);
+    setQuickWhName('');
+    setQuickWhCode('');
+    setQuickWhLocation('');
     if (editingProduct) {
       setName(editingProduct.name);
       setSku(editingProduct.sku);
@@ -100,10 +112,19 @@ export function ProductFormModal({
       setMinimumStockLevel('25');
       setStatus('Active');
       setCatalogueQty('0');
-      setCatalogueQtyType('Expected');
+      setCatalogueQtyType('Physical');
       setOpeningWarehouseId(state.warehouses[0]?.id ?? '');
     }
-  }, [open, editingProduct, state.warehouses]);
+  }, [open, editingProduct]);
+
+  useEffect(() => {
+    if (
+      (!openingWarehouseId || !state.warehouses.some((w) => w.id === openingWarehouseId)) &&
+      state.warehouses.length > 0
+    ) {
+      setOpeningWarehouseId(state.warehouses[0].id);
+    }
+  }, [openingWarehouseId, state.warehouses]);
 
   if (!open) return null;
 
@@ -155,6 +176,15 @@ export function ProductFormModal({
     }
     if (!editingProduct && (!Number.isFinite(parsedCatQty) || parsedCatQty < 0)) {
       setError('Catalogue quantity cannot be negative.');
+      return;
+    }
+    if (
+      !editingProduct &&
+      catalogueQtyType === 'Physical' &&
+      parsedCatQty > 0 &&
+      !openingWarehouseId
+    ) {
+      setError('Create or select a warehouse to post Physical opening stock, or switch Quantity Type to Expected (Pending GRN).');
       return;
     }
 
@@ -415,66 +445,233 @@ export function ProductFormModal({
             </div>
           </div>
 
-          {/* PRD 5.1: Catalogue Quantity Handling (Expected vs Physical) */}
-          {!editingProduct && (
+          {/* PRD 5.1: Product Quantity & Warehouse Allocation */}
+          {!editingProduct ? (
             <div className="p-4 rounded-xl bg-[#F3F8FA] border border-[#DCE6E9] space-y-3">
               <div>
                 <p className="text-xs font-semibold text-[#173E48]">
-                  Catalogue Quantity Handling
+                  Initial Product Quantity & Warehouse Allocation
                 </p>
                 <p className="text-[11px] text-[#71858A]">
-                  Expected stock does not increase available stock until GRN confirmation. Physical stock posts a controlled opening transaction.
+                  Choose whether this quantity is already physically in a warehouse (Available immediately) or expected from a supplier (Pending GRN).
                 </p>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setCatalogueQtyType('Physical')}
+                  className={`text-left p-3 rounded-lg border transition-colors ${
+                    catalogueQtyType === 'Physical'
+                      ? 'border-[#064B55] bg-white ring-2 ring-[#83D4CE]/45'
+                      : 'border-[#DCE6E9] bg-white/70 hover:border-[#0E6670]'
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-[#064B55]">
+                    Physical Stock (Ready in Warehouse)
+                  </p>
+                  <p className="text-[11px] text-[#71858A] mt-0.5">
+                    Posts directly to a warehouse so Physical & Available stock update right away.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setCatalogueQtyType('Expected')}
+                  className={`text-left p-3 rounded-lg border transition-colors ${
+                    catalogueQtyType === 'Expected'
+                      ? 'border-[#064B55] bg-white ring-2 ring-[#83D4CE]/45'
+                      : 'border-[#DCE6E9] bg-white/70 hover:border-[#0E6670]'
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-[#064B55]">
+                    Expected Stock (Pending GRN)
+                  </p>
+                  <p className="text-[11px] text-[#71858A] mt-0.5">
+                    Keeps Physical at 0 until you receive the shipment in Stock Inward.
+                  </p>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium text-[#173E48] mb-1">
-                    Quantity Type
-                  </label>
-                  <select
-                    value={catalogueQtyType}
-                    onChange={(e) =>
-                      setCatalogueQtyType(e.target.value as 'Expected' | 'Physical')
-                    }
-                    className="w-full px-2.5 py-1.5 text-xs border border-[#DCE6E9] rounded-lg bg-white"
-                  >
-                    <option value="Expected">Expected (Pending GRN)</option>
-                    <option value="Physical">Physical (Opening Stock)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-[#173E48] mb-1">
-                    Catalogue Quantity
+                    {catalogueQtyType === 'Physical' ? 'Opening Physical Quantity' : 'Expected Quantity (Pending GRN)'}
                   </label>
                   <input
                     type="number"
                     min="0"
                     value={catalogueQty}
                     onChange={(e) => setCatalogueQty(e.target.value)}
-                    className="w-full px-2.5 py-1.5 text-xs tabular-nums border border-[#DCE6E9] rounded-lg bg-white"
+                    placeholder="0"
+                    className="w-full px-3 py-2 text-xs tabular-nums border border-[#DCE6E9] rounded-lg bg-white focus:outline-none focus:border-[#0E6670]"
                   />
                 </div>
+
                 {catalogueQtyType === 'Physical' && (
                   <div>
-                    <label className="block text-[11px] font-medium text-[#173E48] mb-1">
-                      Post to Warehouse
-                    </label>
-                    <select
-                      value={openingWarehouseId}
-                      onChange={(e) => setOpeningWarehouseId(e.target.value)}
-                      className="w-full px-2.5 py-1.5 text-xs border border-[#DCE6E9] rounded-lg bg-white"
-                    >
-                      {state.warehouses.map((w) => (
-                        <option key={w.id} value={w.id}>
-                          {w.name}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-[11px] font-medium text-[#173E48]">
+                        Allocate to Warehouse *
+                      </label>
+                      {state.warehouses.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowQuickWh((v) => !v)}
+                          className="text-[11px] font-semibold text-[#0E6670] hover:underline"
+                        >
+                          {showQuickWh ? 'Hide' : '+ New Warehouse'}
+                        </button>
+                      )}
+                    </div>
+                    {state.warehouses.length > 0 ? (
+                      <select
+                        value={openingWarehouseId}
+                        onChange={(e) => setOpeningWarehouseId(e.target.value)}
+                        className="w-full px-3 py-2 text-xs border border-[#DCE6E9] rounded-lg bg-white focus:outline-none focus:border-[#0E6670]"
+                      >
+                        {state.warehouses.map((w) => (
+                          <option key={w.id} value={w.id}>
+                            {w.name} ({w.code})
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <div className="px-3 py-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg">
+                        No warehouse yet — create one below to store physical stock.
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
+
+              {catalogueQtyType === 'Physical' && (state.warehouses.length === 0 || showQuickWh) && (
+                <div className="p-3 rounded-lg bg-white border border-[#DCE6E9] space-y-2.5">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#173E48]">
+                    <Building2 className="h-3.5 w-3.5 text-[#0E6670]" />
+                    <span>Quick Add Warehouse</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      value={quickWhName}
+                      onChange={(e) => setQuickWhName(e.target.value)}
+                      placeholder="Name (e.g., Main Warehouse)"
+                      className="px-2.5 py-1.5 text-xs border border-[#DCE6E9] rounded-lg"
+                    />
+                    <input
+                      type="text"
+                      value={quickWhCode}
+                      onChange={(e) => setQuickWhCode(e.target.value.toUpperCase())}
+                      placeholder="Code (e.g., WH-01)"
+                      className="px-2.5 py-1.5 text-xs font-mono-tabular border border-[#DCE6E9] rounded-lg"
+                    />
+                    <input
+                      type="text"
+                      value={quickWhLocation}
+                      onChange={(e) => setQuickWhLocation(e.target.value)}
+                      placeholder="City / Location"
+                      className="px-2.5 py-1.5 text-xs border border-[#DCE6E9] rounded-lg"
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const created = createWarehouse({
+                          name: quickWhName,
+                          code: quickWhCode,
+                          location: quickWhLocation,
+                        });
+                        if (created) {
+                          setQuickWhName('');
+                          setQuickWhCode('');
+                          setQuickWhLocation('');
+                          setShowQuickWh(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670]"
+                    >
+                      <Plus className="h-3 w-3" />
+                      <span>Create & Select Warehouse</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
+          ) : (() => {
+            const editSummary = getProductStockSummary(state, editingProduct);
+            return (
+              <div className="p-4 rounded-xl bg-[#F3F8FA] border border-[#DCE6E9] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-[#173E48]">
+                      Stock Quantities & Allocation
+                    </p>
+                    <p className="text-[11px] text-[#71858A]">
+                      To increase Physical stock, receive a GRN in Stock Inward. Allocate available units to Marketplaces or transfer between Warehouses.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 tabular-nums">
+                  <div className="bg-white border border-[#DCE6E9] rounded-lg px-3 py-2">
+                    <p className="text-[11px] text-[#71858A]">Physical</p>
+                    <p className="text-sm font-bold text-[#173E48]">{formatNumber(editSummary.physicalStock)}</p>
+                  </div>
+                  <div className="bg-white border border-[#DCE6E9] rounded-lg px-3 py-2">
+                    <p className="text-[11px] text-[#71858A]">Reserved</p>
+                    <p className="text-sm font-bold text-[#173E48]">{formatNumber(editSummary.reservedStock)}</p>
+                  </div>
+                  <div className="bg-white border border-[#DCE6E9] rounded-lg px-3 py-2">
+                    <p className="text-[11px] text-[#71858A]">Available</p>
+                    <p className="text-sm font-bold text-[#064B55]">{formatNumber(editSummary.availableStock)}</p>
+                  </div>
+                  <div className="bg-white border border-[#DCE6E9] rounded-lg px-3 py-2">
+                    <p className="text-[11px] text-[#71858A]">Pending GRN</p>
+                    <p className="text-sm font-bold text-[#0E6670]">{formatNumber(editingProduct.expectedQuantity ?? 0)}</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      navigateTo('stock-inward', { inwardProductId: editingProduct.id });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Receive Stock (GRN)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      navigateTo('inventory', { inventoryTab: 'marketplace' });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670]"
+                  >
+                    <PackagePlus className="h-3.5 w-3.5" />
+                    <span>Allocate to Marketplace</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      navigateTo('stock-operations', {
+                        operationsTab: 'transfers',
+                        transferProductId: editingProduct.id,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCE6E9] bg-white text-[#173E48] hover:border-[#0E6670]"
+                  >
+                    <ArrowLeftRight className="h-3.5 w-3.5 text-[#0E6670]" />
+                    <span>Transfer Between Warehouses</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Product Image Section */}
           <div className="pt-2 border-t border-[#DCE6E9]">

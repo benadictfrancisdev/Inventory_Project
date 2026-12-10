@@ -1,4 +1,4 @@
-import { Edit2, X } from 'lucide-react';
+import { ArrowLeftRight, Edit2, PackagePlus, Plus, X } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import {
   getAvailableQuantity,
@@ -22,7 +22,7 @@ export function ProductDetailDrawer({
   onClose,
   onEdit,
 }: ProductDetailDrawerProps) {
-  const { state } = useInventory();
+  const { state, navigateTo } = useInventory();
 
   if (!product) return null;
 
@@ -127,48 +127,95 @@ export function ProductDetailDrawer({
           </div>
 
           {/* Warehouse Breakdown */}
-          <div className="pt-4 border-t border-[#DCE6E9]">
-            <h4 className="text-xs font-semibold text-[#173E48] mb-2.5">
-              Warehouse Stock Breakdown
-            </h4>
-            <div className="border border-[#DCE6E9] rounded-lg overflow-hidden">
-              <table className="w-full text-xs">
-                <thead className="bg-[#F3F8FA] text-[#71858A]">
-                  <tr>
-                    <th className="text-left px-3 py-2 font-medium">Warehouse</th>
-                    <th className="text-right px-3 py-2 font-medium">Physical</th>
-                    <th className="text-right px-3 py-2 font-medium">Reserved</th>
-                    <th className="text-right px-3 py-2 font-medium">Available</th>
-                    <th className="text-right px-3 py-2 font-medium">In Transit</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
-                  {state.warehouses.map((wh) => {
-                    const bal = getBalance(state, product.id, wh.id);
-                    const phys = bal?.physicalQuantity ?? 0;
-                    const res = bal?.reservedQuantity ?? 0;
-                    const avail = getAvailableQuantity(bal);
-                    const transit = bal?.inTransitQuantity ?? 0;
-                    return (
-                      <tr key={wh.id}>
-                        <td className="px-3 py-2 font-medium text-[#173E48]">
-                          {wh.name}
-                        </td>
-                        <td className="px-3 py-2 text-right">{formatNumber(phys)}</td>
-                        <td className="px-3 py-2 text-right text-[#71858A]">
-                          {formatNumber(res)}
-                        </td>
-                        <td className="px-3 py-2 text-right font-semibold text-[#064B55]">
-                          {formatNumber(avail)}
-                        </td>
-                        <td className="px-3 py-2 text-right text-[#0E6670]">
-                          {formatNumber(transit)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          <div className="pt-4 border-t border-[#DCE6E9] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-xs font-semibold text-[#173E48]">
+                Warehouse Stock Breakdown
+              </h4>
+            </div>
+            {state.warehouses.length === 0 ? (
+              <div className="p-4 text-center border border-dashed border-[#DCE6E9] rounded-lg bg-[#F3F8FA]/50 text-xs text-[#71858A]">
+                No warehouses created yet. Add a warehouse in Inventory → Warehouse Stock, then receive stock via Stock Inward (GRN).
+              </div>
+            ) : (
+              <div className="border border-[#DCE6E9] rounded-lg overflow-hidden">
+                <table className="w-full text-xs">
+                  <thead className="bg-[#F3F8FA] text-[#71858A]">
+                    <tr>
+                      <th className="text-left px-3 py-2 font-medium">Warehouse</th>
+                      <th className="text-right px-3 py-2 font-medium">Physical</th>
+                      <th className="text-right px-3 py-2 font-medium">Reserved</th>
+                      <th className="text-right px-3 py-2 font-medium">Available</th>
+                      <th className="text-right px-3 py-2 font-medium">In Transit</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#DCE6E9] tabular-nums">
+                    {state.warehouses.map((wh) => {
+                      const bal = getBalance(state, product.id, wh.id);
+                      const phys = bal?.physicalQuantity ?? 0;
+                      const res = bal?.reservedQuantity ?? 0;
+                      const avail = getAvailableQuantity(bal);
+                      const transit = bal?.inTransitQuantity ?? 0;
+                      return (
+                        <tr key={wh.id}>
+                          <td className="px-3 py-2 font-medium text-[#173E48]">
+                            {wh.name}
+                          </td>
+                          <td className="px-3 py-2 text-right">{formatNumber(phys)}</td>
+                          <td className="px-3 py-2 text-right text-[#71858A]">
+                            {formatNumber(res)}
+                          </td>
+                          <td className="px-3 py-2 text-right font-semibold text-[#064B55]">
+                            {formatNumber(avail)}
+                          </td>
+                          <td className="px-3 py-2 text-right text-[#0E6670]">
+                            {formatNumber(transit)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  navigateTo('stock-inward', { inwardProductId: product.id });
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#83D4CE] text-[#064B55] hover:bg-[#6ec7c0]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Receive Stock (GRN)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  navigateTo('inventory', { inventoryTab: 'marketplace' });
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#064B55] text-white hover:bg-[#0E6670]"
+              >
+                <PackagePlus className="h-3.5 w-3.5" />
+                <span>Allocate to Marketplace</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  navigateTo('stock-operations', {
+                    operationsTab: 'transfers',
+                    transferProductId: product.id,
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCE6E9] bg-white text-[#173E48] hover:border-[#0E6670]"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5 text-[#0E6670]" />
+                <span>Transfer Stock</span>
+              </button>
             </div>
           </div>
 

@@ -33,6 +33,7 @@ export interface NavigationOptions {
   selectedReportId?: string;
   openAddProduct?: boolean;
   transferProductId?: string;
+  inwardProductId?: string;
 }
 
 interface InventoryContextValue {
@@ -52,6 +53,7 @@ interface InventoryContextValue {
   } | null;
   pendingReportId: string | null;
   pendingTransferProductId: string | null;
+  pendingInwardProductId: string | null;
   toasts: ToastMessage[];
   setActivePage: (page: PageId) => void;
   setInventoryTab: (tab: InventoryTabId) => void;
@@ -61,6 +63,7 @@ interface InventoryContextValue {
   clearPendingFilters: () => void;
   clearPendingReportId: () => void;
   clearPendingTransferProductId: () => void;
+  clearPendingInwardProductId: () => void;
   navigateTo: (page: PageId, options?: NavigationOptions) => void;
   pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
@@ -191,6 +194,8 @@ interface InventoryContextValue {
   importCatalogueBatch: (input: {
     fileName: string;
     importType: 'Manufacturer Catalogue' | 'Flipkart Catalogue' | 'Ayksa Catalogue';
+    quantityMode?: 'Expected' | 'Physical';
+    warehouseId?: string;
     rows: engine.CatalogueImportItemInput[];
   }) => ExcelImportBatch | null;
   importMarketplaceBatch: (input: {
@@ -258,6 +263,7 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
   } | null>(null);
   const [pendingReportId, setPendingReportId] = useState<string | null>(null);
   const [pendingTransferProductId, setPendingTransferProductId] = useState<string | null>(null);
+  const [pendingInwardProductId, setPendingInwardProductId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   useEffect(() => {
@@ -293,6 +299,7 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
     if (options?.searchQuery !== undefined) setGlobalSearch(options.searchQuery);
     if (options?.selectedReportId) setPendingReportId(options.selectedReportId);
     if (options?.transferProductId) setPendingTransferProductId(options.transferProductId);
+    if (options?.inwardProductId) setPendingInwardProductId(options.inwardProductId);
     if (
       options?.stockStatusFilter !== undefined ||
       options?.warehouseFilter !== undefined ||
@@ -316,6 +323,10 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
 
   const clearPendingTransferProductId = useCallback(() => {
     setPendingTransferProductId(null);
+  }, []);
+
+  const clearPendingInwardProductId = useCallback(() => {
+    setPendingInwardProductId(null);
   }, []);
 
   const switchUser = useCallback(
@@ -871,6 +882,8 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
     (input: {
       fileName: string;
       importType: 'Manufacturer Catalogue' | 'Flipkart Catalogue' | 'Ayksa Catalogue';
+      quantityMode?: 'Expected' | 'Physical';
+      warehouseId?: string;
       rows: engine.CatalogueImportItemInput[];
     }): ExcelImportBatch | null => {
       return runAction(
@@ -1058,6 +1071,7 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
         pendingInventoryFilter,
         pendingReportId,
         pendingTransferProductId,
+        pendingInwardProductId,
         toasts,
         setActivePage,
         setInventoryTab,
@@ -1067,6 +1081,7 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
         clearPendingFilters,
         clearPendingReportId,
         clearPendingTransferProductId,
+        clearPendingInwardProductId,
         navigateTo,
         pushToast,
         dismissToast,

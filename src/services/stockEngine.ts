@@ -1652,6 +1652,8 @@ export function importCatalogueProducts(
   input: {
     fileName: string;
     importType: 'Manufacturer Catalogue' | 'Flipkart Catalogue' | 'Ayksa Catalogue';
+    quantityMode?: 'Expected' | 'Physical';
+    warehouseId?: string;
     rows: CatalogueImportItemInput[];
   },
   actor: UserProfile
@@ -1663,9 +1665,24 @@ export function importCatalogueProducts(
     );
   }
 
+  const quantityMode = input.quantityMode ?? 'Expected';
+  const targetWarehouse =
+    quantityMode === 'Physical'
+      ? state.warehouses.find((w) => w.id === input.warehouseId) ?? state.warehouses[0]
+      : undefined;
+
+  if (
+    quantityMode === 'Physical' &&
+    input.rows.some((r) => r.action === 'create' && (r.expectedQuantity ?? 0) > 0) &&
+    !targetWarehouse
+  ) {
+    throw new Error('Create or select a warehouse to post physical opening stock from Excel.');
+  }
+
   const now = new Date().toISOString();
   let nextProducts = [...state.products];
   let nextBalances = [...state.stockBalances];
+  const openingMovements: StockMovement[] = [];
   let createdCount = 0;
   let updatedCount = 0;
   let skippedCount = 0;
@@ -1698,6 +1715,9 @@ export function importCatalogueProducts(
         skippedCount += 1;
         continue;
       }
+      const importedQty = Math.max(0, row.expectedQuantity ?? 0);
+      const isPhysicalOpening = quantityMode === 'Physical' && importedQty > 0 && Boolean(targetWarehouse);
+
       const newProd: Product = {
         id: generateId('prod'),
         tenantId: state.tenantId || DEFAULT_TENANT_ID,
@@ -1714,7 +1734,7 @@ export function importCatalogueProducts(
         sellingPrice: Math.max(0, row.sellingPrice),
         mrp: row.mrp,
         specs: row.specs?.trim() || undefined,
-        expectedQuantity: Math.max(0, row.expectedQuantity ?? 0),
+        expectedQuantity: isPhysicalOpening ? 0 : importedQty,
         minimumStockLevel: Math.max(0, row.minimumStockLevel),
         status: 'Active',
         createdAt: now,
@@ -1727,10 +1747,31 @@ export function importCatalogueProducts(
           tenantId: state.tenantId || DEFAULT_TENANT_ID,
           productId: newProd.id,
           warehouseId: wh.id,
-          physicalQuantity: 0,
+          physicalQuantity: isPhysicalOpening && wh.id === targetWarehouse?.id ? importedQty : 0,
           reservedQuantity: 0,
           inTransitQuantity: 0,
           updatedAt: now,
+        });
+      }
+      if (isPhysicalOpening && targetWarehouse) {
+        openingMovements.push({
+          id: generateId('mov'),
+          date: now,
+          productId: newProd.id,
+          sku: newProd.sku,
+          productName: newProd.name,
+          variant: newProd.variant,
+          batchNumber: 'OPENING-XLS',
+          warehouseId: targetWarehouse.id,
+          warehouseName: targetWarehouse.name,
+          movementType: 'Stock Inward',
+          quantityIn: importedQty,
+          quantityOut: 0,
+          balanceAfter: importedQty,
+          referenceNumber: `IMP-${newProd.sku}`,
+          createdBy: actor.name,
+          unitCost: newProd.averageCost,
+          notes: `Opening physical stock from ${input.fileName}`,
         });
       }
       createdCount += 1;
@@ -1798,6 +1839,7 @@ export function importCatalogueProducts(
       ...state,
       products: nextProducts,
       stockBalances: nextBalances,
+      movements: [...openingMovements, ...state.movements],
       excelImportBatches: [batch, ...state.excelImportBatches],
       lastUpdated: now,
     },
